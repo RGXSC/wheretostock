@@ -11,8 +11,10 @@
   It never plays the game; it only reads exports from it.
 
   Import up to 20 team-games by dropping files, picking them, or pasting the
-  clipboard. Then a six-stage reveal:
-      names -> setup -> turnover -> sort -> margin -> sort -> matrix
+  clipboard. Then a ten-stage reveal:
+      names -> setup -> turnover -> sort -> fixed cost -> cost of the sold
+      -> cost of the unsold (margin) -> map by turnover -> map by sell-through
+      against the target -> map by margin
 
   See SUMMARY-SPEC.md for the reasoning behind the design decisions.
   ===========================================================================
@@ -221,6 +223,11 @@
            background:var(--line-soft); border-radius:99px; overflow:hidden; }
   .mbar{ position:absolute; left:0; top:0; bottom:0; width:0; border-radius:99px; background-color:#8d99a6;
          transition:width 900ms cubic-bezier(.2,.8,.2,1), background-color 900ms ease; }
+  /* the target of the square, on the sell-through map only */
+  .mtgt{ position:absolute; top:calc(-3px * var(--ms)); bottom:calc(-3px * var(--ms)); width:3px; margin-left:-1.5px;
+         background:var(--ink); border-radius:2px; opacity:0; transition:opacity 400ms ease; }
+  #matrix-wrap.by-st .mtrack{ overflow:visible; height:calc(16px * var(--ms)); }
+  #matrix-wrap.by-st .mtgt{ opacity:1; }
   .mbar.part{ background:repeating-linear-gradient(45deg,#8d99a6,#8d99a6 6px,#b8c0c9 6px,#b8c0c9 12px); }
   .mrow.negative .mbar{ background:repeating-linear-gradient(45deg,var(--warn),var(--warn) 5px,#eab3a5 5px,#eab3a5 10px) !important; }
   /* the two result columns stay blanked until the facilitator asks for them */
@@ -1177,7 +1184,8 @@ const STAGES = [
   { key:'cogs',     title:PNL_STEPS[1].title },
   { key:'unsold',   title:PNL_STEPS[2].title },
   { key:'mapT',     title:'Turnover on the map' },
-  { key:'mapM',     title:'…and the same map by margin' }
+  { key:'mapS',     title:'Sell-through achieved against the target' },
+  { key:'mapM',     title:'…and the same map by net margin' }
 ];
 /* which deduction a stage is showing, or −1 for the stages before them */
 function pnlIndexOf(key){
@@ -1392,7 +1400,7 @@ function renderStage(){
                                           || stage > STAGES.findIndex(function(x){
                                                return x.key === PNL_STEPS[PNL_STEPS.length-1].key; }));
 
-  const onMap = (s.key === 'mapT' || s.key === 'mapM');
+  const onMap = (s.key === 'mapT' || s.key === 'mapS' || s.key === 'mapM');
   el('matrix-wrap').classList.toggle('hidden', !onMap);
   board.classList.toggle('hidden', onMap);
   el('excluded').classList.toggle('hidden', onMap || !games.some(function(g){ return !isComplete(g); }));
@@ -1433,7 +1441,7 @@ function renderStage(){
     if(!el('matrix-wrap').dataset.built) renderMatrix();
     /* the bars are already on screen from the turnover stage, so switching
        metric animates their length and colour rather than redrawing */
-    setMatrixMetric(s.key === 'mapT' ? 'turnover' : 'margin');
+    setMatrixMetric(s.key === 'mapT' ? 'turnover' : s.key === 'mapS' ? 'st' : 'margin');
     fitMap();
   }
 
@@ -1488,7 +1496,9 @@ function renderMatrix(){
                + '<span class="mval">part</span></div></div>';
         return '<div class="mrow" data-id="' + esc(g.id) + '">'
              + '<div class="mtop">' + dot + '<span class="mlab">' + esc(g.team) + '</span><span class="mst"></span></div>'
-             + '<div class="mbot"><div class="mtrack"><div class="mbar"></div></div><span class="mval"></span></div></div>';
+             + '<div class="mbot"><div class="mtrack"><div class="mbar"></div>'
+             /* the square's own target, as a mark on the track: shown on the sell-through map */
+             +   '<i class="mtgt" style="left:' + g.target + '%"></i></div><span class="mval"></span></div></div>';
       }).join('') + '</td>';
     });
     html += '</tr>';
@@ -1511,19 +1521,41 @@ function renderMatrix(){
    figure. */
 function setMatrixMetric(metric){
   matrixMetric = metric;
-  const val = function(g){ return metric === 'turnover' ? g.turnover : margin(g); };
-  el('map-title').textContent = metric === 'turnover' ? 'Turnover' : 'Margin';
+  const wrap = el('matrix-wrap');
+  wrap.classList.toggle('by-st', metric === 'st');
+  el('map-title').textContent = metric === 'turnover' ? 'Turnover' : metric === 'st' ? 'Sell-through' : 'Net margin';
   el('map-sub').textContent = metric === 'turnover'
     ? ' — each team sits in the square it chose. The full bar is the best turnover in the room.'
-    : ' — the same squares, now by margin, with the sell-through each team reached (green: target met). Watch which bars shrink.';
+    : metric === 'st'
+    ? ' — the share of what each team made that it sold. The black mark is the target of its column: green, reached; red, short of it.'
+    : ' — the same squares, now by margin once every cost is paid, the unsold included. Watch which bars shrink.';
   if(!ranked.length) return;
+  /* SELL-THROUGH: one scale for everybody, 0 to 100%, so the bar and the
+     mark of the target can be compared in every square */
+  if(metric === 'st'){
+    ranked.forEach(function(g){
+      const row = wrap.querySelector('[data-id="' + cssEsc(g.id) + '"]');
+      if(!row) return;
+      const st = sellThroughOf(g), bar = row.querySelector('.mbar'), mst = row.querySelector('.mst');
+      const hit = st !== null && st >= g.target - 1e-9;
+      bar.style.width = (st === null ? 0 : Math.max(2, Math.min(100, st))).toFixed(1) + '%';
+      bar.style.backgroundColor = st === null ? '#8d99a6' : hit ? 'rgb(15,107,69)' : 'rgb(150,32,14)';
+      row.querySelector('.mval').textContent = st === null ? '—' : Math.round(st) + '%';
+      row.classList.remove('negative');
+      const gap = st === null ? null : Math.round(st - g.target);
+      mst.textContent = gap === null ? '' : gap === 0 ? 'on target' : (gap > 0 ? '+' : '−') + Math.abs(gap) + ' pts';
+      mst.className = 'mst' + (gap === null ? '' : hit ? ' hit' : ' short');
+    });
+    return;
+  }
+  const val = function(g){ return metric === 'turnover' ? g.turnover : margin(g); };
   const vals = ranked.map(val).sort(function(a, b){ return a - b; });
   const q = function(p){ const x = p * (vals.length - 1), i = Math.floor(x);
     return i + 1 < vals.length ? vals[i] + (vals[i + 1] - vals[i]) * (x - i) : vals[i]; };
   const lo = q(0.1), hi = q(0.9);
   const best = Math.max(0, vals[vals.length - 1]);
   ranked.forEach(function(g){
-    const row = el('matrix-wrap').querySelector('[data-id="' + cssEsc(g.id) + '"]');
+    const row = wrap.querySelector('[data-id="' + cssEsc(g.id) + '"]');
     if(!row) return;
     const v = val(g), bar = row.querySelector('.mbar');
     const pct = v > 0 && best > 0 ? Math.max(2, v / best * 100) : 9;
@@ -1531,10 +1563,7 @@ function setMatrixMetric(metric){
     bar.style.backgroundColor = scale(Math.max(lo, Math.min(hi, v)), lo, hi);
     row.querySelector('.mval').textContent = (v < 0 ? '−' : '') + fmt(Math.abs(v) / 1000) + ' k€';
     row.classList.toggle('negative', v < 0);
-    /* with the margin, the sell-through it was made with */
-    const st = sellThroughOf(g), mst = row.querySelector('.mst');
-    mst.textContent = metric === 'margin' && st !== null ? 'S/T ' + Math.round(st) + '%' : '';
-    mst.className = 'mst' + (metric === 'margin' && st !== null ? (st >= g.target - 1e-9 ? ' hit' : ' short') : '');
+    const mst = row.querySelector('.mst'); mst.textContent = ''; mst.className = 'mst';
   });
 }
 

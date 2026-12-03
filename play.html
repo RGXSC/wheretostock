@@ -327,7 +327,6 @@
           margin-top:18px; padding:16px 20px; background:var(--accent-soft);
           border-radius:var(--radius); }
   .costs .mcfield{ min-width:0; }
-  .costnote{ grid-column:1 / -1; margin:0; font-size:13px; color:var(--ink-soft); }
   @media (max-width:760px){ .costs{ grid-template-columns:1fr; } }
 
   /* The tick, and what it does to the box.
@@ -504,11 +503,9 @@
       </div>
       <div class="mcfield hidden" id="mc-flexfield">
         <label>Flexible capacity costs <span id="mc-flex-r"></span></label>
-        <input class="slider" type="range" id="mc-flexcost" min="0" max="30" step="5" value="10">
+        <input class="slider" type="range" id="mc-flexcost" min="0" max="20" step="5" value="10">
         <div class="hint" id="mc-flex-h"></div>
       </div>
-      <p class="costnote">Nothing in this box re-runs anything — every season
-        was played both ways, so the answer moves as you tick and drag.</p>
     </div>
 
     <div id="mc-out" class="hidden" style="margin-top:20px;">
@@ -928,8 +925,8 @@ function mcStart(){
      flexibility was worth rather than only what it produced.
 
      The premium changes the COST of flex, never the decision to draw it: a
-     unit drawn serves demand worth 1 000 €, against at most 650 € - the top
-     of the bag-cost slider, 500 €, plus the top of the premium, +30% - so it
+     unit drawn serves demand worth 1 000 €, against at most 600 € - the top
+     of the bag-cost slider, 500 €, plus the top of the premium, +20% - so it
      is always worth drawing anywhere in the two ranges. ("At most 260 €" was
      the old figure here and quietly assumed a 200 € bag, which the cost
      slider has not been fixed at since it became a slider.) The allocation is

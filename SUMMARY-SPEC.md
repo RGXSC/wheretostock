@@ -181,16 +181,23 @@ button sits at the foot of a long import page.
 
 ---
 
-## 3. The map — two stages
+## 3. The map — three stages
 
 Target sell-through **across** (60→100%), % in boutique **down the side**
 (30% at the top → 90% at the bottom), so reading downwards is "committing
 more and more to the boutiques".
 
-Shown twice: **turnover first, then the same squares switched to margin.**
-Teams keep their square between the two, so nothing moves — the bars animate
-their length and colour in place, and the eye can see which team collapses
-when turnover becomes margin.
+Shown three times: **turnover first, then the sell-through achieved against
+the target, then the net margin.** Teams keep their square throughout, so
+nothing moves — the bars animate their length and colour in place.
+
+- **Sell-through page** (asked for on 3 Dec 2026: the S/T written small beside
+  the margin was hard to read from the room): every bar is on one scale, 0 to
+  100%, with a black mark at the target of its column. Green when the target is
+  reached, red short of it; the figure at the end of the bar, the gap in points
+  beside the name (*−6 pts*, *+4 pts*, *on target*).
+- **Net margin page**: the margin once every cost is paid, the unsold included;
+  nothing else in the square.
 
 - Each team is a **line of its own**: its colour dot and its **name, always
   shown in dark ink** (wrapped, never cut), then a bar with the figure at its
@@ -417,9 +424,8 @@ be a ratio of two different things.
 **S/T achieved** comes with it, in the last column: sold ÷ produced, the
 figure the target sell-through was a promise about (the setup column now
 reads *Target S/T*, two columns to the left of it on the same row). Green
-where the season reached the target, red short of it. The margin map shows
-the same figure beside each team's name (*S/T 87%*), on the margin view
-only — on the turnover view it would answer a question nobody has asked yet.
+where the season reached the target, red short of it. On the map it has a
+page of its own, between turnover and margin (section 3).
 
 The last deduction is `(produced − sold) × cost`, not `max(0, …)`, so the walk
 lands exactly on `margin()` — which subtracts the whole production. In any

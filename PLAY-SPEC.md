@@ -89,16 +89,19 @@ before pressing Run — and the cost of a bag, its natural pair, was a full
 screen further down on the far side of the progress bar. Both are now in one
 box directly above the matrices, because what they have in common is the point:
 **neither of them re-runs anything.** They are arithmetic on sums already
-accumulated, so the answer moves while you drag, and the box says so.
+accumulated, so the answer moves while you drag. (The box used to say so in a
+line of its own; that line was taken out on 3 Dec 2026 as a technical detail
+the player does not need.)
 
 The premium is quoted off the cost the bag slider is set to, not off the
 default. Side by side, *"+10% — a piece made late costs 220 € instead of
 200 €"* under a slider reading 380 € is a visible contradiction.
 
-Range 0–30% of the bag's cost, in steps of 5, default 10%. It never stops
+Range 0–20% of the bag's cost, in steps of 5, default 10% (it went up to 30%
+until 3 Dec 2026, when the top was brought down to 20%). It never stops
 paying inside that range — at the default 200 € bag a piece drawn late costs
-260 € and serves 1 000 € of demand, and even at the top of the *cost* slider
-it is 650 € against 1 000 € — but the **best square moves at +15%**, from 90/30 to
+240 € and serves 1 000 € of demand, and even at the top of the *cost* slider
+it is 600 € against 1 000 € — but the **best square moves at +15%**, from 90/30 to
 80/30: dearer late capacity is answered by committing more up front. The
 default sits one step below that switch, so the first nudge changes the answer
 rather than a number. See `SIMULATE-SPEC.md` §4c for the sweep.
@@ -425,7 +428,7 @@ deck uses.** A participant scans the QR code off the slide that names it, so
 the two files must not rename it between the slide and the page. The player
 said "shared production pool" in four places and the deck never does.
 
-**The premium is a slider, 0 to 30% of unit cost in steps of 5, defaulting to
+**The premium is a slider, 0 to 20% of unit cost in steps of 5, defaulting to
 +10%, and it appears only once the tick is on.** It is the price of a deal you
 only have if you take it, not a property of the world — offering it beside an
 unticked box would price something that is not switched on. It is never
@@ -438,7 +441,7 @@ belongs with the rest: every other knob on the page describes the world and
 changes what has to be simulated, while these two are read back off seasons
 already played. Apart, the premium looked like a world setting — something you
 choose before pressing Run — and the fact that it costs nothing to drag was
-invisible. The box says so in one line.
+invisible.
 
 Both read out **before the first run**, so the prices are legible while the
 page is still being explained, and the premium is quoted **off the cost the
@@ -451,8 +454,8 @@ the same seasons played rigidly with their production. That keeps **both** the
 unit-cost slider and the premium slider free: margin at any pair of values is
 arithmetic on numbers already in hand, with nothing to re-run. The premium
 changes the *cost* of flex and never the decision to draw it — a drawn unit
-serves demand worth 1 000 € against at most **650 €**, the top of the bag-cost
-slider (500 €) plus the top of the premium (+30%) — so the allocation is
+serves demand worth 1 000 € against at most **600 €**, the top of the bag-cost
+slider (500 €) plus the top of the premium (+20%) — so the allocation is
 independent of *both* prices, which is what lets either move without
 re-running. (260 € was the figure here for a while: it is a 200 € bag plus
 30%, and quietly assumed a cost slider fixed at its default.)
@@ -464,14 +467,14 @@ Measured on the default 40 × 40 board, from a single run re-read at each stop:
 | +0% | 90/30 | 14.53M | +2.46M | 28% of production |
 | **+10%** | **90/30** | **14.29M** | **+2.22M** | **28%** |
 | **+15%** | **80/30** | 14.19M | +2.12M | 20% |
-| +30% | 80/30 | 13.94M | +1.87M | 20% |
+| +30% (no longer offered) | 80/30 | 13.94M | +1.87M | 20% |
 
 Two things the table is for. **The best square moves at +15%**, from 90/30 to
 80/30: as late capacity gets dearer you commit more up front instead of relying
 on it. The default sits one step below that switch, so a single nudge changes
 the answer rather than merely changing a number. And flexibility never stops
-paying inside the range — at +30% on a 200 € bag a late piece costs 260 €
-against 1 000 € of revenue, and 650 € at the dearest bag the slider allows —
+paying inside the range — at +20% on a 200 € bag a late piece costs 240 €
+against 1 000 € of revenue, and 600 € at the dearest bag the slider allows —
 which is honest rather than convenient, and worth saying if a room asks where
 the break-even is.
 
