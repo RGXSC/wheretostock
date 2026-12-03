@@ -215,6 +215,7 @@
   .mst{ flex:none; font-size:calc(15px * var(--ms)); font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mst.hit{ color:var(--good); }
   .mst.short{ color:var(--bad); }
+  .mst.near{ color:#a8620f; }
   /* a loss is not just the shortest bar on the board: it is a different kind
      of number, and it says so */
   .mrow.negative .mval{ color:var(--warn); }
@@ -1238,7 +1239,7 @@ function buildRows(){
       +   (mp === null ? '—' : mp.toFixed(1) + '%') + '</div>'
       /* the sell-through the season came to, with the margin: green where it
          reached the target the team set (two columns to the left), red short of it */
-      + '<div class="big c-margin st ' + (st === null ? '' : st >= g.target - 1e-9 ? 'hit' : 'short') + '">'
+      + '<div class="big c-margin st ' + (st === null ? '' : Math.round(st - g.target) >= 0 ? 'hit' : 'short') + '">'
       +   (st === null ? '—' : Math.round(st) + '%') + '</div>';
     host.appendChild(d);
   });
@@ -1527,7 +1528,7 @@ function setMatrixMetric(metric){
   el('map-sub').textContent = metric === 'turnover'
     ? ' — each team sits in the square it chose. The full bar is the best turnover in the room.'
     : metric === 'st'
-    ? ' — the share of what each team made that it sold. The black mark is the target of its column: green, reached; red, short of it.'
+    ? ' — the share of what each team made that it sold. The black mark is the target of its column: green, reached; from olive to dark red, the further short of it.'
     : ' — the same squares, now by margin once every cost is paid, the unsold included. Watch which bars shrink.';
   if(!ranked.length) return;
   /* SELL-THROUGH: one scale for everybody, 0 to 100%, so the bar and the
@@ -1537,14 +1538,15 @@ function setMatrixMetric(metric){
       const row = wrap.querySelector('[data-id="' + cssEsc(g.id) + '"]');
       if(!row) return;
       const st = sellThroughOf(g), bar = row.querySelector('.mbar'), mst = row.querySelector('.mst');
-      const hit = st !== null && st >= g.target - 1e-9;
+      /* the gap as it is written (whole points): 79.6% against 80% reads
+         "on target" and is painted so, never dark red */
+      const gap = st === null ? null : Math.round(st - g.target);
       bar.style.width = (st === null ? 0 : Math.max(2, Math.min(100, st))).toFixed(1) + '%';
-      bar.style.backgroundColor = st === null ? '#8d99a6' : hit ? 'rgb(15,107,69)' : 'rgb(150,32,14)';
+      bar.style.backgroundColor = st === null ? '#8d99a6' : stColour(gap);
       row.querySelector('.mval').textContent = st === null ? '—' : Math.round(st) + '%';
       row.classList.remove('negative');
-      const gap = st === null ? null : Math.round(st - g.target);
       mst.textContent = gap === null ? '' : gap === 0 ? 'on target' : (gap > 0 ? '+' : '−') + Math.abs(gap) + ' pts';
-      mst.className = 'mst' + (gap === null ? '' : hit ? ' hit' : ' short');
+      mst.className = 'mst' + (gap === null ? '' : gap >= 0 ? ' hit' : gap > -5 ? ' near' : ' short');
     });
     return;
   }
@@ -1565,6 +1567,18 @@ function setMatrixMetric(metric){
     row.classList.toggle('negative', v < 0);
     const mst = row.querySelector('.mst'); mst.textContent = ''; mst.className = 'mst';
   });
+}
+
+/* Sell-through against the target, in shades rather than two colours: on or
+   above the target, green; a point or two short, olive and amber; the further
+   short, the deeper the red (dark red from 20 points down). */
+function stColour(gap){
+  if(gap >= 0) return 'rgb(15,107,69)';
+  const t = Math.max(0, Math.min(1, (gap + 20) / 19));     /* −20 → 0 (red), −1 → 1 */
+  const stops = RAMP.slice(0, 4);                           /* red, orange, amber, olive */
+  const seg = Math.min(stops.length - 2, Math.floor(t * (stops.length - 1)));
+  const f = t * (stops.length - 1) - seg, a = stops[seg], b = stops[seg + 1];
+  return 'rgb(' + a.map(function(x, k){ return Math.round(x + (b[k] - x) * f); }).join(',') + ')';
 }
 
 /* The largest scale at which the whole map sits above the bar. */

@@ -194,7 +194,7 @@ nothing moves — the bars animate their length and colour in place.
 - **Sell-through page** (asked for on 3 Dec 2026: the S/T written small beside
   the margin was hard to read from the room): every bar is on one scale, 0 to
   100%, with a black mark at the target of its column. Green when the target is
-  reached, red short of it; the figure at the end of the bar, the gap in points
+  reached (judged on the whole points written, so 79.6% against 80% is *on target*), and short of it a shade that deepens with the gap: olive and amber a point or two short, orange, then dark red from 20 points down; the figure at the end of the bar, the gap in points
   beside the name (*−6 pts*, *+4 pts*, *on target*).
 - **Net margin page**: the margin once every cost is paid, the unsold included;
   nothing else in the square.
