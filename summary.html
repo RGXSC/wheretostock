@@ -1546,7 +1546,7 @@ function setMatrixMetric(metric){
       row.querySelector('.mval').textContent = st === null ? '—' : Math.round(st) + '%';
       row.classList.remove('negative');
       mst.textContent = gap === null ? '' : gap === 0 ? 'on target' : (gap > 0 ? '+' : '−') + Math.abs(gap) + ' pts';
-      mst.className = 'mst' + (gap === null ? '' : gap >= 0 ? ' hit' : gap > -5 ? ' near' : ' short');
+      mst.className = 'mst' + (gap === null ? '' : gap >= 0 ? ' hit' : gap >= -3 ? ' near' : ' short');
     });
     return;
   }
@@ -1569,16 +1569,22 @@ function setMatrixMetric(metric){
   });
 }
 
-/* Sell-through against the target, in shades rather than two colours: on or
-   above the target, green; a point or two short, olive and amber; the further
-   short, the deeper the red (dark red from 20 points down). */
+/* Sell-through against the target, in shades rather than two colours:
+   on or above the target green, 1 point short olive, 2 to 3 points
+   yellow-orange, 5 points orange, 10 points and more red; in between, a
+   blend of the two neighbours. A room's misses are a few points, not twenty. */
+const ST_STOPS = [[-1, 3], [-2, 2], [-3, 2], [-5, 1], [-10, 0]];   /* gap, RAMP index */
 function stColour(gap){
   if(gap >= 0) return 'rgb(15,107,69)';
-  const t = Math.max(0, Math.min(1, (gap + 20) / 19));     /* −20 → 0 (red), −1 → 1 */
-  const stops = RAMP.slice(0, 4);                           /* red, orange, amber, olive */
-  const seg = Math.min(stops.length - 2, Math.floor(t * (stops.length - 1)));
-  const f = t * (stops.length - 1) - seg, a = stops[seg], b = stops[seg + 1];
-  return 'rgb(' + a.map(function(x, k){ return Math.round(x + (b[k] - x) * f); }).join(',') + ')';
+  if(gap >= ST_STOPS[0][0]) return 'rgb(' + RAMP[ST_STOPS[0][1]].join(',') + ')';
+  for(let i = 1; i < ST_STOPS.length; i++){
+    const hi = ST_STOPS[i - 1], lo = ST_STOPS[i];
+    if(gap >= lo[0]){
+      const f = (hi[0] - gap) / (hi[0] - lo[0]), A = RAMP[hi[1]], B = RAMP[lo[1]];
+      return 'rgb(' + A.map(function(x, k){ return Math.round(x + (B[k] - x) * f); }).join(',') + ')';
+    }
+  }
+  return 'rgb(' + RAMP[0].join(',') + ')';
 }
 
 /* The largest scale at which the whole map sits above the bar. */
