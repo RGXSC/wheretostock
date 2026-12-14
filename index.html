@@ -489,19 +489,29 @@
   .card.sales{ text-align:left; }
   .card.sales h2{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .card.sales h2 span{ font-size:16px; font-weight:800; color:var(--ink-soft); }
+  /* The black mark across each bar is the team's TARGET, not 100%. Its legend
+     is the same mark in the title, beside the figure it stands for: without
+     it a room read a bar running past the mark as a sell-through above 100%,
+     "so it must be worked out on the forecast" (December 2026). */
+  .card.sales h2 span u{ display:inline-block; width:3px; height:16px; margin-right:7px; vertical-align:-2px;
+                         background:var(--ink); border-radius:2px; }
   table.sales{ width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
   table.sales th{ font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);
                   text-align:right; padding:6px 10px; border-bottom:2px solid var(--line-soft); }
   table.sales td{ text-align:right; padding:8px 8px; border-bottom:1px solid var(--line-soft); font-size:18px; }
-  table.sales th{ padding-left:6px; padding-right:6px; }
+  table.sales th{ padding-left:6px; padding-right:6px; vertical-align:top; }
+  /* what the percentage is a percentage OF, under the word */
+  table.sales th small{ display:block; margin-top:2px; font-size:11px; font-weight:600; letter-spacing:.01em;
+                        text-transform:none; white-space:nowrap; }
   table.sales td.dem{ color:var(--accent); font-weight:700; }
   table.sales td.left{ color:var(--warn); }
   table.sales th:first-child, table.sales td:first-child{ text-align:left; }
   table.sales td:first-child svg{ vertical-align:-2px; margin-right:6px; }
   table.sales tfoot td{ font-weight:800; border-top:2px solid var(--line); border-bottom:0; }
   table.sales th.st{ width:24%; }
-  table.sales td.st{ display:flex; align-items:center; gap:10px; }
-  .stbar{ position:relative; flex:1; height:12px; background:var(--line-soft); border-radius:99px; }
+  table.sales td.st div{ display:flex; align-items:center; gap:10px; }
+  .stbar{ position:relative; flex:1; height:12px; background:var(--line-soft); border-radius:99px;
+          box-shadow:inset 0 0 0 1px var(--line); }
   .stbar i{ position:absolute; left:0; top:0; bottom:0; border-radius:99px; }
   .stbar u{ position:absolute; top:-5px; bottom:-5px; width:3px; margin-left:-1.5px; background:var(--ink); border-radius:2px; }
   table.sales td.st b{ min-width:3.2em; text-align:right; }
@@ -2223,10 +2233,14 @@ function salesHTML(){
   const s = state.setup, target = s.sellThrough;
   const sum = function(a){ return a.reduce(function(t, x){ return t + x; }, 0); };
   const cell = function(sold, made){
-    const pct = made ? sold / made * 100 : 0, ok = pct >= target - 1e-9;
-    return '<td class="st"><span class="stbar"><i style="width:' + Math.min(100, pct).toFixed(1)
+    /* Judged on the whole point that is printed, as on the debrief map: at a
+       60% target a bag is made 87 times (52 / 0.6 rounded), so selling the
+       forecast exactly is 59.8% - printed 60%, and a team on its target must
+       not read red beside "target 60%". */
+    const pct = made ? sold / made * 100 : 0, shown = Math.round(pct), ok = shown >= target;
+    return '<td class="st"><div><span class="stbar"><i style="width:' + Math.min(100, pct).toFixed(1)
       + '%;background:' + (ok ? 'var(--live)' : 'var(--warn)') + '"></i><u style="left:' + target + '%"></u></span>'
-      + '<b class="' + (ok ? 'ok' : 'low') + '">' + Math.round(pct) + '%</b></td>';
+      + '<b class="' + (ok ? 'ok' : 'low') + '">' + shown + '%</b></div></td>';
   };
   let pa = 0, to = 0, made = 0, dem = 0, left = 0;
   const rows = BAGS.map(function(b, i){
@@ -2241,9 +2255,14 @@ function salesHTML(){
       + '<td><b>' + fmt(a + c) + '</b></td><td class="dem">' + fmt(d) + '</td><td>' + fmt(s.perBag) + '</td>'
       + '<td' + (l > 0 ? ' class="left"' : '') + '>' + fmt(l) + '</td>' + cell(a + c, s.perBag) + '</tr>';
   }).join('');
-  return '<div class="card sales"><h2>Your sales <span>target sell-through ' + target + '%</span></h2>'
+  /* The sell-through achieved is ALWAYS sold over produced (the buy), never
+     over the forecast: the column says so under its name, and the whole
+     track of a bar is everything produced. The mark on the track is the
+     target, named in the title with the mark itself. */
+  return '<div class="card sales"><h2>Your sales <span><u></u>target sell-through ' + target + '%</span></h2>'
     + '<table class="sales"><thead><tr><th>Bag</th><th>' + STORES.A + '</th><th>' + STORES.B + '</th>'
-    + '<th>Sold</th><th>Real demand</th><th>Produced</th><th>Unsold</th><th class="st">Sell-through</th></tr></thead>'
+    + '<th>Sold</th><th>Real demand</th><th>Produced</th><th>Unsold</th>'
+    + '<th class="st">Sell-through<small>sold ÷ produced</small></th></tr></thead>'
     + '<tbody>' + rows + '</tbody>'
     + '<tfoot><tr><td>Total</td><td>' + fmt(pa) + '</td><td>' + fmt(to) + '</td><td>' + fmt(pa + to) + '</td>'
     + '<td class="dem">' + fmt(dem) + '</td><td>' + fmt(made) + '</td><td class="left">' + fmt(left) + '</td>'
