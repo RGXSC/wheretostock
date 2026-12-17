@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fast forward — the season in three minutes</title>
+<style>
+/* =========================================================================
+   THE FAST FORWARD, ON A PHONE (December 2026). It replaces, for the room,
+   the deck the facilitator used to click through (archive/simulate-deck.html):
+   everybody scans the code on the big screen (simulate.html), makes three
+   choices and watches the game's own thirteen weeks play by themselves.
+
+   Same discipline as the game, the debrief and the matrix on the big screen:
+   one file, no network, system fonts. Greyscale and blue, one red for what
+   was lost, one green for what was earned. Laid out for a phone held
+   upright; on a laptop it stays a phone-wide column.
+   ========================================================================= */
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --ink:#12161b; --ink-soft:#525c68;
+    --line:#c6ced7; --line-soft:#e2e7ec; --accent:#12557f; --accent-soft:#e7f0f7;
+    --good:#0f6b45; --bad:#8a3115; --miss:#c0341a; --real:#1b3a57; --radius:10px;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{ font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background:var(--bg); color:var(--ink); font-size:17px; line-height:1.45;
+        -webkit-font-smoothing:antialiased; }
+  .wrap{ max-width:520px; margin:0 auto; padding:14px 16px 104px; }
+  h1{ font-size:27px; line-height:1.15; } h2{ font-size:22px; line-height:1.2; } h3{ font-size:17px; }
+  .muted{ color:var(--ink-soft); }
+  .small{ font-size:14px; }
+  .num{ font-variant-numeric:tabular-nums; }
+  .hidden{ display:none !important; }
+
+  /* ------------------------------------------------------------- chrome */
+  .topbar{ position:sticky; top:0; z-index:40; background:var(--surface);
+           border-bottom:2px solid var(--line-soft); }
+  .topbar-inner{ max-width:520px; margin:0 auto; padding:10px 16px;
+                 display:flex; align-items:center; gap:12px; min-height:50px; }
+  .pill{ background:var(--accent); color:#fff; font-weight:800; font-size:14px;
+         padding:4px 11px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .stagetitle{ font-weight:800; font-size:17px; min-width:0; white-space:nowrap;
+               overflow:hidden; text-overflow:ellipsis; }
+  .footbar{ position:fixed; left:0; right:0; bottom:0; z-index:40;
+            background:var(--surface); border-top:2px solid var(--line-soft); }
+  .footbar-inner{ max-width:520px; margin:0 auto; display:flex; gap:10px; align-items:center;
+                  padding:10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  button{ font:inherit; cursor:pointer; border-radius:8px; border:2px solid var(--line);
+          background:var(--surface); color:var(--ink); font-weight:700;
+          min-height:46px; padding:8px 16px; }
+  button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  button:disabled{ opacity:.45; cursor:default; }
+  button:focus-visible, a:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn-xl{ min-height:56px; font-size:19px; flex:1; }
+  .btn-ghost{ background:none; }
+  .footbar button{ min-height:56px; }
+  .footbar .third{ flex:1; padding:8px 6px; font-size:15px; }
+  .footbar .side{ flex:none; padding:8px 12px; font-size:15px; white-space:nowrap; }
+  .footbar .btn-xl{ white-space:nowrap; padding-left:8px; padding-right:8px; }
+  .card{ background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px; }
+  .note{ background:var(--accent-soft); border-left:4px solid var(--accent);
+         padding:10px 14px; border-radius:6px; font-size:15px; }
+  .note em{ font-style:normal; font-weight:800; color:var(--miss); }
+  .lab{ font-size:12px; font-weight:800; color:var(--ink-soft); text-transform:uppercase;
+        letter-spacing:.05em; margin:14px 0 7px; }
+
+  /* -------------------------------------------------------------- cover */
+  .lede{ margin:6px 0 14px; }
+  .three{ list-style:none; counter-reset:c; display:grid; gap:8px; }
+  .three li{ counter-increment:c; display:grid; grid-template-columns:34px 1fr; align-items:center;
+             gap:10px; border:2px solid var(--line-soft); border-radius:8px; padding:10px 12px; font-weight:700; }
+  .three li::before{ content:counter(c); width:30px; height:30px; border-radius:50%; background:var(--accent);
+             color:#fff; font-weight:800; font-size:15px; display:flex; align-items:center; justify-content:center; }
+
+  /* ------------------------------------------------------ the two choices */
+  .why{ margin:6px 0 0; font-size:15px; }
+  .opts{ display:grid; gap:7px; }
+  .opts.c5{ grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  .opts.c4{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .opt{ min-height:56px; padding:5px 2px; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:0; line-height:1.15; }
+  .opt b{ font-size:19px; font-weight:800; }
+  .opt small{ font-size:11px; font-weight:700; color:var(--ink-soft); }
+  .opt[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent); color:#fff; }
+  .opt[aria-pressed="true"] small{ color:#d6e6f1; }
+  .cons{ margin-top:14px; border:2px solid var(--line-soft); border-radius:8px; padding:12px 14px;
+         display:grid; gap:9px; min-height:118px; align-content:start; font-size:15px; }
+  .cons .big{ font-size:30px; font-weight:800; line-height:1; letter-spacing:-.01em; }
+  .cons .big small{ font-size:14px; font-weight:700; color:var(--ink-soft); margin-left:7px; letter-spacing:0; }
+  .cons p b{ font-weight:800; }
+  /* production against the forecast: the bar is what is made, the mark what is expected to sell */
+  .gauge{ position:relative; height:14px; border-radius:4px; background:#f1f4f7; }
+  .gauge i{ position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:var(--real); transition:width .3s ease; }
+  .gauge u{ position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1.5px; background:var(--ink); border-radius:2px; }
+  .gauge-cap{ display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--ink-soft); margin-top:3px; }
+  /* the three places a piece can be at launch, in the colours the debrief gives them */
+  .split{ display:flex; height:46px; border-radius:6px; overflow:hidden; }
+  .split div{ display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:52px;
+              color:#fff; transition:flex-grow .3s ease; line-height:1.1; }
+  .split b{ font-size:17px; font-weight:800; }
+  .split span{ font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  .split .a{ background:#12557f; } .split .b{ background:#6ba3cd; color:#0d2233; } .split .w{ background:#9aa7b3; color:#12161b; }
+  .split .zero{ display:none; }
+
+  /* ------------------------------------------------------ the restockers */
+  .eg{ margin:8px 0 12px; font-size:16px; }
+  .eg b{ font-size:19px; font-weight:800; color:var(--accent); }
+  .cast{ display:grid; gap:8px; }
+  .who{ text-align:left; padding:10px 13px; display:grid; grid-template-columns:40px 1fr auto;
+        align-items:center; gap:12px; min-height:66px; font-weight:400; }
+  .who .mini{ display:flex; align-items:flex-end; gap:4px; height:36px; }
+  .who .mini i{ flex:1; border-radius:3px 3px 0 0; background:var(--line); }
+  .who .mini i.on{ background:var(--accent); }
+  .who .nm b{ display:block; font-size:19px; font-weight:800; line-height:1.15; }
+  .who .nm span{ font-size:14px; color:var(--ink-soft); }
+  .who .eg2{ text-align:right; font-size:12.5px; color:var(--ink-soft); line-height:1.3; white-space:nowrap; }
+  .who .eg2 b{ font-size:18px; font-weight:800; color:var(--ink); }
+  .who[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent-soft); }
+  .rule{ margin-top:12px; }
+  .rule b{ color:var(--ink); }
+
+  /* ------------------------------------------------------------ the film */
+  #s-film .place{ background:var(--surface); border-radius:var(--radius); padding:9px 11px; margin-bottom:8px; }
+  .place h3{ font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft);
+             display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
+  .place h3 b{ font-size:20px; letter-spacing:0; color:var(--ink); }
+  .stack{ display:flex; height:16px; border-radius:4px; overflow:hidden; background:#f1f4f7; }
+  .stack i{ display:block; height:100%; transition:width .35s ease; }
+  .shipline{ min-height:22px; font-size:14px; font-weight:800; color:var(--accent); text-align:center;
+             opacity:0; transition:opacity .25s; margin-bottom:8px; }
+  .shipline.on{ opacity:1; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  /* one row per bag, at a fixed height so the screen does not jump from one week to the next */
+  .brow{ display:grid; grid-template-columns:15px minmax(0, 60px) 1fr 20px; align-items:center; gap:5px;
+         height:19px; font-size:12px; font-weight:600; }
+  .brow .bn{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .brow .bar{ height:8px; border-radius:4px; background:#f1f4f7; overflow:hidden; }
+  .brow .bar i{ display:block; height:100%; border-radius:4px; transition:width .35s ease; }
+  .brow .q{ text-align:right; font-weight:800; }
+  .brow.out .q, .brow.out .bn{ color:var(--miss); }
+  .wkline{ margin-top:5px; font-size:12px; color:var(--ink-soft); min-height:17px; font-weight:600; }
+  .wkline b{ color:var(--good); } .wkline em{ font-style:normal; font-weight:800; color:var(--miss); }
+  .tot{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px; }
+  .tot div{ background:var(--surface); border-radius:var(--radius); padding:6px 10px; }
+  .tot span{ display:block; font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
+  .tot b{ font-size:19px; font-weight:800; }
+  .tot .lost b{ color:var(--miss); }
+  /* the thirteen weeks: what was sold, and on top of it, in red, what was asked for and not found */
+  .strip{ display:grid; grid-template-columns:repeat(13, 1fr); gap:3px; height:64px; }
+  /* each week is a column shared out by flex-grow - room above, lost, sold - so no height is a
+     percentage of a height that a browser may or may not call definite */
+  .strip button{ display:flex; flex-direction:column; min-height:0; padding:0; border:0; background:none; border-radius:3px; }
+  .strip button > *{ display:block; flex:0 0 0px; min-height:0; }
+  .strip i, .strip u{ border-radius:2px 2px 0 0; }
+  .strip u{ background:var(--miss); } .strip i{ background:var(--real); }
+  .strip u + i{ border-radius:0; }
+  .strip button.now i{ background:var(--accent); }
+  .strip button.now{ box-shadow:0 3px 0 var(--accent); }
+  .strip button.todo{ border-bottom:2px solid var(--line); border-radius:0; justify-content:flex-end; }
+  .stripcap{ display:flex; justify-content:space-between; font-size:11px; color:var(--ink-soft); font-weight:700; margin-top:4px; }
+  .stripcap em{ font-style:normal; color:var(--miss); }
+  @media (min-height:720px){ #s-film .strip{ height:104px; } }
+  @media (min-height:820px){ #s-film .strip{ height:150px; } }
+
+  /* ---------------------------------------------------------- the result */
+  .margin span{ display:block; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
+  .margin b{ display:block; font-size:46px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--good); }
+  .margin b.neg{ color:var(--bad); }
+  .margin p{ margin-top:4px; font-size:14px; color:var(--ink-soft); }
+  table.pnl{ width:100%; border-collapse:collapse; font-size:15px; margin-top:12px; font-variant-numeric:tabular-nums; }
+  table.pnl td{ padding:6px 0; border-bottom:1px solid var(--line-soft); }
+  table.pnl td:last-child{ text-align:right; font-weight:800; white-space:nowrap; padding-left:8px; }
+  table.pnl td span{ color:var(--ink-soft); font-size:13px; margin-left:5px; white-space:nowrap; }
+  table.pnl tr:last-child td{ border-bottom:0; border-top:2px solid var(--line); font-weight:800; }
+  #r-week{ font-size:13px; color:var(--ink-soft); min-height:19px; margin-top:6px; }
+  .cmp{ display:grid; gap:6px; margin-top:10px; }
+  .cmp div{ display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:baseline; padding:8px 12px;
+            border-radius:8px; border:2px solid var(--line-soft); }
+  .cmp div.me{ border-color:var(--accent); background:var(--accent-soft); }
+  .cmp i{ font-style:normal; font-weight:800; }
+  .cmp span{ font-size:13px; color:var(--ink-soft); }
+  .cmp b{ font-weight:800; }
+  /* THE MATRIX, as the debrief and the big screen draw it: target sell-through across, low to
+     high; share in the boutiques at launch down the side, low at the top. Coloured with the
+     debrief's ramp, red at the worst square and green at the best. */
+  table.matrix{ border-collapse:separate; border-spacing:3px; width:100%; table-layout:fixed; margin-top:8px; }
+  table.matrix th{ font-size:11px; font-weight:800; color:var(--ink-soft); text-transform:uppercase;
+                   letter-spacing:.04em; padding:2px 0; }
+  table.matrix col.c-axis{ width:20px; } table.matrix col.c-lab{ width:42px; }
+  table.matrix td{ height:36px; padding:0; }
+  .mcell{ width:100%; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+          color:#fff; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums;
+          text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .mcell.me{ box-shadow:0 0 0 3px var(--surface), 0 0 0 6px var(--ink); position:relative; z-index:1; }
+  .axis-y{ writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; font-weight:800;
+           color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; }
+  .mlegend{ display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+  .mlegend i{ flex:1; height:8px; border-radius:4px;
+              background:linear-gradient(90deg, rgb(150,32,14), rgb(192,84,22), rgb(201,146,26), rgb(104,148,52), rgb(15,107,69)); }
+  .takeaway{ border:2px solid var(--line); background:var(--surface); border-radius:var(--radius); padding:14px 16px; }
+  .takeaway p{ font-size:14px; color:var(--ink-soft); margin:2px 0 8px; }
+  .takeaway a{ font-weight:800; color:var(--accent); }
+
+  /* small phones: the same screens, a little tighter */
+  @media (max-width:380px){ .opt b{ font-size:17px; } .brow{ grid-template-columns:15px minmax(0, 56px) 1fr 18px; gap:4px; font-size:11.5px; } }
+  @media (max-width:350px){
+    .wrap{ padding-left:12px; padding-right:12px; } .card{ padding:14px; }
+    .opt b{ font-size:16px; } .opts{ gap:5px; } .who{ grid-template-columns:34px 1fr auto; gap:9px; padding:9px 10px; }
+    .brow{ grid-template-columns:minmax(0, 50px) 1fr 18px; } .brow svg{ display:none; }
+  }
+  @media (max-height:640px){
+    h2{ font-size:20px; } .card{ padding:13px 16px; margin-bottom:9px; } .cons{ min-height:0; }
+    #s-film .strip{ height:44px; } .brow{ height:17px; } .who{ min-height:58px; }
+  }
+  @media (prefers-reduced-motion:reduce){ *, *::before, *::after{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="pill num" id="pill">Fast forward</span>
+    <span class="stagetitle" id="stitle"></span>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============================================================= 0 COVER -->
+<section id="s-cover">
+  <div class="card">
+    <h1>The season in three minutes</h1>
+    <p class="muted lede">1 warehouse · 2 boutiques · 5 bags · 13 weeks</p>
+    <ol class="three">
+      <li>How many pieces you make</li>
+      <li>How many go to the boutiques at launch</li>
+      <li>Who restocks the boutiques</li>
+    </ol>
+    <p class="muted small" style="margin-top:12px;">Then the thirteen weeks play by themselves.</p>
+  </div>
+</section>
+
+<!-- ======================================================== 1 HOW MANY -->
+<section id="s-make" class="hidden">
+  <div class="card">
+    <h2>How many pieces do you make?</h2>
+    <p class="muted why" id="make-why"></p>
+    <div class="lab">Target sell-through</div>
+    <div class="opts c5" id="o-st" role="group" aria-label="Target sell-through"></div>
+    <div class="cons" id="c-st" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- =========================================================== 2 WHERE -->
+<section id="s-launch" class="hidden">
+  <div class="card">
+    <h2>How much goes to the boutiques at launch?</h2>
+    <p class="muted why">Paris and Tokyo get the same. The rest waits in the warehouse, one week away.</p>
+    <div class="lab">In the boutiques at launch</div>
+    <div class="opts c4" id="o-sp" role="group" aria-label="In the boutiques at launch"></div>
+    <div class="cons" id="c-sp" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================================================= 3 WHO -->
+<section id="s-who" class="hidden">
+  <div class="card">
+    <h2>Who restocks the boutiques?</h2>
+    <p class="eg">Example: a bag sold <b class="num">2</b>, then <b class="num">4</b>, then <b class="num">6</b>. How many next week?</p>
+    <div class="cast" id="o-who" role="group" aria-label="Restocker"></div>
+    <p class="muted small rule" id="who-rule"></p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 FILM -->
+<section id="s-film" class="hidden">
+  <div class="place"><h3>Central warehouse <b class="num" id="f-w">0</b></h3><div class="stack" id="f-wstack"></div></div>
+  <div class="shipline num" id="f-ship">&nbsp;</div>
+  <div class="two">
+    <div class="place"><h3>Paris <b class="num" id="f-a">0</b></h3><div id="f-arows"></div><div class="wkline num" id="f-aline"></div></div>
+    <div class="place"><h3>Tokyo <b class="num" id="f-b">0</b></h3><div id="f-brows"></div><div class="wkline num" id="f-bline"></div></div>
+  </div>
+  <div class="tot">
+    <div><span>Sold</span><b class="num" id="f-sold">0</b></div>
+    <div class="lost"><span>Sales lost</span><b class="num" id="f-lost">0</b></div>
+    <div><span>Turnover</span><b class="num" id="f-rev">0 k€</b></div>
+  </div>
+  <div class="place">
+    <div class="strip" id="f-strip" aria-label="The thirteen weeks: sold and lost"></div>
+    <div class="stripcap"><span>week 1</span><span>sold <em>· lost</em></span><span>week 13</span></div>
+  </div>
+</section>
+
+<!-- ========================================================== 5 RESULT -->
+<section id="s-result" class="hidden">
+  <div class="card">
+    <div class="margin"><span>Your margin</span><b class="num" id="r-margin">–</b><p id="r-you"></p></div>
+    <table class="pnl"><tbody id="r-pnl"></tbody></table>
+  </div>
+  <p class="note" id="r-why" style="margin-bottom:12px;"></p>
+  <div class="card">
+    <h3>Your thirteen weeks</h3>
+    <div class="strip" id="r-strip" style="margin-top:10px;"></div>
+    <div class="stripcap"><span>week 1</span><span>sold <em>· lost</em> — tap a week</span><span>week 13</span></div>
+    <p id="r-week" class="num"></p>
+  </div>
+  <div class="card">
+    <h3>Same choices, the three restockers</h3>
+    <div class="cmp num" id="r-cmp"></div>
+  </div>
+  <p class="note" id="r-lesson" style="margin-bottom:12px;"></p>
+  <div class="card">
+    <h3>Every combination <span class="muted" style="font-weight:600;">— margin, k€</span></h3>
+    <div id="r-map"></div>
+    <div class="mlegend"><span>worst</span><i></i><span>best</span></div>
+    <p class="small muted" id="r-square" style="margin-top:8px;"></p>
+  </div>
+  <div class="takeaway">
+    <h3>Play a full season yourself</h3>
+    <p>Any collection, any network, as many seasons as it takes.</p>
+    <a id="take-link" href="play.html">Open the simulator →</a>
+  </div>
+</section>
+
+</main>
+
+<div class="footbar"><div class="footbar-inner" id="foot"></div></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   1. THE GAME'S OWN BOARD
+   =========================================================================
+   Copied from the game (index.html), literal for literal: the same five bags
+   in the same two boutiques, the same thirteen weeks of demand, the same
+   price, cost and fixed cost, one week for a shipment to arrive and at most
+   50 pieces a week. check-drift.mjs compares the two files, so this page
+   cannot quietly play another season than the game.                         */
+const WEEKS = 13;
+const FORECAST_PER_BAG = 2 * WEEKS * 2;   /* 2 per week per store, 2 stores = 52 */
+const SHIP_CAP = 50;
+const ECON = { price:1000, cost:200, fixedPct:0.45, fixed:0 };
+const STORES = { A:'Paris', B:'Tokyo' };
+const BAGS = [
+  { key:'aveline',  name:'Aveline',  color:'#12395e' },
+  { key:'bastide',  name:'Bastide',  color:'#2f6ea8' },
+  { key:'calanque', name:'Calanque', color:'#6ba3cd' },
+  { key:'doriane',  name:'Doriane',  color:'#8d99a6' },
+  { key:'esterel',  name:'Estérel',  color:'#464f59' }
+];
+const FORECAST_TOTAL = FORECAST_PER_BAG * BAGS.length;
+/* 45% of forecast sales, rounded up to the nearest 10 000: the 120 000 of the briefing */
+ECON.fixed = Math.ceil(ECON.fixedPct * FORECAST_TOTAL * ECON.price / 10000) * 10000;
+const BAG_SHAPES = [
+  'M4 9h16l-1.6 11H5.6L4 9Zm4 0V7a4 4 0 0 1 8 0v2',                    /* tote          */
+  'M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Zm0 0 2-5h12l2 5H4Z',    /* flap shoulder */
+  'M5 9h14l-1 10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 9Zm2 0a5 5 0 0 1 10 0',/* bucket       */
+  'M3 8h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Zm0 0 9 5 9-5',            /* clutch        */
+  'M4 10h16v9H4v-9Zm5 0V8a3 3 0 0 1 6 0v2'                             /* top handle    */
+];
+const DEMAND = {
+  aveline:  { A:[4,7,8, 9,6,7,2,1,1,1,1,1,1],
+              B:[2,2,3, 5,3,1,1,1,1,0,0,0,0] },
+  bastide:  { A:[4,6,6, 7,7,4,1,1,1,1,1,1,1],
+              B:[2,2,3, 3,2,2,1,1,0,0,0,0,0] },
+  calanque: { A:[2,2,4, 4,5,3,3,2,2,1,2,2,2],
+              B:[0,1,1, 2,2,1,1,1,1,1,0,1,1] },
+  doriane:  { A:[0,1,1, 2,1,1,1,0,0,1,1,1,0],
+              B:[0,1,2, 2,3,3,2,1,3,3,3,1,2] },
+  esterel:  { A:[0,3,3, 6,5,5,3,2,2,2,2,2,2],
+              B:[1,1,1, 2,2,2,1,1,1,1,0,1,1] }
+};
+/* The squares of the matrix on the big screen (simulate.html): every one of
+   them can be played here. */
+const ST_LEVELS = [60, 70, 80, 90, 100];
+const SP_LEVELS = [30, 40, 50, 60, 70, 80, 90, 100];
+
+const el = function(id){ return document.getElementById(id); };
+const sum = function(a){ return a.reduce(function(x, y){ return x + y; }, 0); };
+const fmt  = function(n){ return Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' '); };
+const fmtE = function(n){ return (n < 0 ? '− ' : '') + fmt(Math.abs(n)) + ' €'; };
+/* a square of the matrix, written as the big screen writes it */
+const fmtK = function(n){ const k = Math.round(n / 1000); return (k === 0 ? '0' : fmt(k)) + 'k'; };
+const kE   = function(n){ return fmt(n / 1000) + ' k€'; };
+function bagIcon(i, size){
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;">'
+       + '<path d="' + BAG_SHAPES[i] + '" fill="none" stroke="' + BAGS[i].color + '" stroke-width="1.9" '
+       + 'stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+
+/* =========================================================================
+   2. THE MODEL
+   ========================================================================= */
+/* the game's own rule: target 100% makes exactly the forecast, a lower target makes more */
+function producedPerBag(target){ return Math.round(FORECAST_PER_BAG * 100 / target); }
+
+/* What each boutique opens with. The game's rule (splitStock): the launch
+   share is halved between the boutiques and each half rounded to a whole
+   piece. Only where that would place more than was made - 100% of an odd
+   production, a square the game does not offer and the big screen does - the
+   odd piece goes to Paris, as simulate.html has it. */
+function placeAtLaunch(units, storePct){
+  const each = Math.round(units * storePct / 100 / 2);
+  if(2 * each <= units) return { A:each, B:each, central:units - 2 * each };
+  const b = Math.floor(units / 2);
+  return { A:units - b, B:b, central:0 };
+}
+
+/* THE THREE RESTOCKERS. Each guesses next week's sales of one bag in one
+   boutique as the average of what was asked for over the last 1, 2 or 3
+   weeks (a week before the launch counts as the plan, 2 pieces), keeps COVER
+   weeks of that guess on the shelf, and has the warehouse send what is
+   missing.
+
+   COVER IS 3, AND IT WAS MEASURED (December 2026), not chosen. The big screen
+   shows every square with a warehouse that resupplies at once and never
+   guesses wrong: an upper bound. With three weeks on the shelf the three
+   restockers land on that figure in 115 of the 120 seasons this page can
+   play, and one sale (1 000 EUR) under it in the other five - so the phone and
+   the big screen tell a room the same thing, and who restocks changes the
+   film, hardly the result. With two weeks the best square of the matrix
+   (80% / 30%, 72 000 EUR) was reached by none of them, and The Cautious sat up
+   to 3 000 EUR under it; with one week the gap was up to 13 000 EUR. */
+const COVER = 3;
+const BASE = FORECAST_PER_BAG / WEEKS / 2;
+const EXAMPLE = [2, 4, 6];                 /* the three weeks of the example on the cards */
+const CAST = [
+  { id:'cautious', name:'The Cautious', line:'Trusts the last 3 weeks', n:3 },
+  { id:'steady',   name:'The Steady',   line:'Trusts the last 2 weeks', n:2 },
+  { id:'reactive', name:'The Reactive', line:'Trusts last week only',   n:1 }
+];
+function who(id){ return CAST.filter(function(c){ return c.id === id; })[0]; }
+function guess(hist, n){
+  const a = hist.slice(-n);
+  while(a.length < n) a.unshift(BASE);
+  return sum(a) / n;
+}
+function shelfTarget(hist, n){ return Math.ceil(COVER * guess(hist, n) - 1e-9); }
+
+/* ONE SEASON, WEEK BY WEEK, exactly as the game runs it (beginGame,
+   beginWeek, doSell, doShip): the launch is in transit and lands in week 1;
+   every week what was shipped the week before arrives, the customers are
+   served from the shelf and whoever finds nothing is lost; then the restocker
+   ships, for next week, within what the warehouse holds of each bag and the
+   50 pieces a week. Nothing leaves in week 13: it could not arrive. */
+function play(st, sp, pid){
+  const n = who(pid).n, per = producedPerBag(st), x = placeAtLaunch(per, sp);
+  const zeros = function(){ return BAGS.map(function(){ return 0; }); };
+  const stock = { W:BAGS.map(function(){ return x.central; }), A:zeros(), B:zeros() };
+  let transit = { A:BAGS.map(function(){ return x.A; }), B:BAGS.map(function(){ return x.B; }) };
+  const hist = { A:BAGS.map(function(){ return []; }), B:BAGS.map(function(){ return []; }) };
+  const weeks = [];
+  let sold = 0, lost = 0, lostElsewhere = 0, lostNone = 0, maxShelf = 1, maxAsked = 1;
+  for(let w = 1; w <= WEEKS; w++){
+    const wk = { w:w, asked:{ A:[], B:[] }, sold:{ A:[], B:[] }, lost:{ A:[], B:[] }, ship:{ A:zeros(), B:zeros() } };
+    ['A', 'B'].forEach(function(s){ BAGS.forEach(function(b, i){ stock[s][i] += transit[s][i]; maxShelf = Math.max(maxShelf, stock[s][i]); }); });
+    wk.arrived = { A:stock.A.slice(), B:stock.B.slice() };
+    transit = { A:zeros(), B:zeros() };
+    ['A', 'B'].forEach(function(s){ BAGS.forEach(function(b, i){
+      const d = DEMAND[b.key][s][w - 1], q = Math.min(stock[s][i], d);
+      stock[s][i] -= q; wk.asked[s][i] = d; wk.sold[s][i] = q; wk.lost[s][i] = d - q; hist[s][i].push(d);
+    }); });
+    /* a sale lost while the bag sat somewhere else, or because none was left anywhere */
+    ['A', 'B'].forEach(function(s){ BAGS.forEach(function(b, i){
+      const m = wk.lost[s][i]; if(!m) return;
+      const e = Math.min(m, stock.W[i] + stock[s === 'A' ? 'B' : 'A'][i]);
+      lostElsewhere += e; lostNone += m - e;
+    }); });
+    if(w < WEEKS){
+      const want = { A:[], B:[] };
+      BAGS.forEach(function(b, i){
+        let a = Math.max(0, shelfTarget(hist.A[i], n) - stock.A[i]), c = Math.max(0, shelfTarget(hist.B[i], n) - stock.B[i]);
+        const have = stock.W[i];
+        if(a + c > have){                 /* short of that bag: in proportion to what each boutique asks */
+          const t = a + c;
+          let xa = Math.floor(have * a / t), xb = Math.floor(have * c / t);
+          const left = have - xa - xb;
+          if(left > 0){ if(a >= c) xa += left; else xb += left; }
+          a = xa; c = xb;
+        }
+        want.A[i] = a; want.B[i] = c;
+      });
+      const tot = sum(want.A) + sum(want.B);
+      if(tot > SHIP_CAP){                 /* more than the week can ship: every line cut in proportion */
+        const cells = [];
+        ['A', 'B'].forEach(function(s){ want[s].forEach(function(v, i){
+          cells.push({ s:s, i:i, v:v, x:Math.floor(v * SHIP_CAP / tot), r:(v * SHIP_CAP / tot) % 1 }); }); });
+        let left = SHIP_CAP - cells.reduce(function(t, c){ return t + c.x; }, 0);
+        cells.slice().sort(function(p, q){ return q.r - p.r; }).forEach(function(c){ if(left > 0 && c.x < c.v){ c.x++; left--; } });
+        cells.forEach(function(c){ want[c.s][c.i] = c.x; });
+      }
+      ['A', 'B'].forEach(function(s){ want[s].forEach(function(v, i){ stock.W[i] -= v; transit[s][i] += v; wk.ship[s][i] = v; }); });
+    }
+    wk.after = { W:stock.W.slice(), A:stock.A.slice(), B:stock.B.slice() };
+    wk.tSold = sum(wk.sold.A) + sum(wk.sold.B); wk.tLost = sum(wk.lost.A) + sum(wk.lost.B);
+    wk.tShip = sum(wk.ship.A) + sum(wk.ship.B);
+    sold += wk.tSold; lost += wk.tLost; maxAsked = Math.max(maxAsked, wk.tSold + wk.tLost);
+    weeks.push(wk);
+  }
+  const produced = per * BAGS.length;
+  return { st:st, sp:sp, pid:pid, per:per, launch:x, produced:produced, sold:sold, lost:lost,
+           lostElsewhere:lostElsewhere, lostNone:lostNone, left:produced - sold,
+           leftW:sum(stock.W), leftA:sum(stock.A), leftB:sum(stock.B), maxShelf:maxShelf, maxAsked:maxAsked,
+           turnover:sold * ECON.price, cogs:produced * ECON.cost,
+           margin:sold * ECON.price - produced * ECON.cost - ECON.fixed, weeks:weeks };
+}
+
+/* THE SQUARE AS THE BIG SCREEN SHOWS IT (simulate.html, run): the season in
+   one shot, the warehouse resupplying a boutique at once and always in the
+   right direction - what a square is worth when nothing is lost on the way.
+   Same production, same launch, same costs; the tests compare the two pages
+   square by square. */
+function instant(st, sp){
+  const per = producedPerBag(st), x = placeAtLaunch(per, sp);
+  let sold = 0;
+  BAGS.forEach(function(b){
+    const dA = sum(DEMAND[b.key].A), dB = sum(DEMAND[b.key].B);
+    const shelf = Math.min(x.A, dA) + Math.min(x.B, dB);
+    sold += shelf + Math.min(x.central, dA + dB - shelf);
+  });
+  const produced = per * BAGS.length;
+  return { sold:sold, produced:produced, turnover:sold * ECON.price,
+           margin:sold * ECON.price - produced * ECON.cost - ECON.fixed };
+}
+
+/* Red at the worst result on screen, green at the best: the debrief's ramp
+   and the debrief's function (summary.html), compared by check-drift.mjs. */
+const RAMP = [[150,32,14],[192,84,22],[201,146,26],[104,148,52],[15,107,69]];
+
+function scale(v, lo, hi){
+  const t = hi === lo ? 1 : (v - lo) / (hi - lo);
+  const seg = Math.min(RAMP.length - 2, Math.floor(t * (RAMP.length - 1)));
+  const f = t * (RAMP.length - 1) - seg;
+  const a = RAMP[seg], b = RAMP[seg + 1];
+  return 'rgb(' + a.map(function(x, k){ return Math.round(x + (b[k] - x) * f); }).join(',') + ')';
+}
+
+/* =========================================================================
+   3. THE SCREENS
+   ========================================================================= */
+const STORAGE_KEY = 'wheretostock.fastforward.v1';
+let state = { step:'cover', st:null, sp:null, pid:null };
+let run = null, timer = null, paused = false, speed = 1, resumeFilm = null;
+const TITLES = { cover:['Fast forward', ''], make:['1 / 3', 'Production'],
+                 launch:['2 / 3', 'Launch'], who:['3 / 3', 'Restocking'], film:['Week 1 / 13', ''], result:['Result', ''] };
+
+/* The choices survive a phone that locks or a page that reloads; nothing
+   else is kept, and nothing leaves the phone. */
+function save(){ try{ sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(err){ /* private mode */ } }
+function saved(){ try{ return JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || null; }catch(err){ return null; } }
+
+function tagline(){ return state.st + '% · ' + state.sp + '% · ' + who(state.pid).name; }
+function show(step){
+  state.step = step; save();
+  ['cover', 'make', 'launch', 'who', 'film', 'result'].forEach(function(s){ el('s-' + s).classList.toggle('hidden', s !== step); });
+  el('pill').textContent = TITLES[step][0];
+  el('stitle').textContent = (step === 'film' || step === 'result') ? tagline() : TITLES[step][1];
+  renderFoot();
+  window.scrollTo(0, 0);
+}
+function button(label, cls, fn, id){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = cls; b.innerHTML = label; if(id) b.id = id;
+  b.addEventListener('click', fn);
+  return b;
+}
+/* One bar at the foot of every screen, as in the game: Back on the left, the
+   one thing to do next on the right. */
+function renderFoot(){
+  const f = el('foot'), s = state.step;
+  f.innerHTML = '';
+  const back = function(to){ f.appendChild(button('← Back', 'btn-ghost', function(){ go(to); }, 'btn-back')); };
+  const next = function(label, fn, ok){
+    const b = button(label, 'btn-primary btn-xl', fn, 'btn-next'); b.disabled = !ok; f.appendChild(b); };
+  if(s === 'cover') next('Start', function(){ go('make'); }, true);
+  if(s === 'make'){ back('cover'); next('Next', function(){ go('launch'); }, !!state.st); }
+  if(s === 'launch'){ back('make'); next('Next', function(){ go('who'); }, !!state.sp); }
+  if(s === 'who'){ back('launch'); next('Play the season', start, !!state.pid); }
+  if(s === 'film'){
+    f.appendChild(button(paused ? 'Play' : 'Pause', 'third', togglePause, 'btn-pause'));
+    f.appendChild(button(speed === 1 ? 'Faster' : 'Slower', 'third', toggleSpeed, 'btn-speed'));
+    f.appendChild(button('To the end', 'third', result, 'btn-skip'));
+  }
+  if(s === 'result'){
+    f.appendChild(button('Watch again', 'side', start, 'btn-film'));
+    f.appendChild(button('Change a choice', 'btn-primary btn-xl', function(){ go('make'); }, 'btn-again'));
+  }
+}
+function go(step){
+  clearTimeout(timer);
+  if(step === 'make') drawMake();
+  if(step === 'launch') drawLaunch();
+  if(step === 'who') drawWho();
+  show(step);
+}
+
+function options(host, list, cur, label, pick){
+  host.innerHTML = '';
+  list.forEach(function(v){
+    const l = label(v);
+    const b = button('<b class="num">' + v + '%</b>' + (l ? '<small class="num">' + l + '</small>' : ''), 'opt', function(){ pick(v); });
+    b.setAttribute('aria-pressed', String(v === cur));
+    host.appendChild(b);
+  });
+}
+function drawMake(){
+  const most = producedPerBag(ST_LEVELS[0]) * BAGS.length;
+  el('make-why').innerHTML = 'You expect to sell <b>' + FORECAST_TOTAL + '</b>. A lower target means making more, to be safe.';
+  options(el('o-st'), ST_LEVELS, state.st, function(v){ return producedPerBag(v) * BAGS.length + ' pcs'; },
+    function(v){ state.st = v; drawMake(); renderFoot(); save(); });
+  if(!state.st){ el('c-st').innerHTML = '<p class="muted">Every piece made is paid for, sold or not.</p>'; return; }
+  const made = producedPerBag(state.st) * BAGS.length, more = made - FORECAST_TOTAL;
+  el('c-st').innerHTML = '<div class="big num">' + fmt(made) + '<small>pieces made</small></div>'
+    + '<div><div class="gauge"><i style="width:' + (made / most * 100) + '%"></i><u style="left:' + (FORECAST_TOTAL / most * 100) + '%"></u></div>'
+    + '<div class="gauge-cap"><span>▍expected sales ' + FORECAST_TOTAL + '</span><span>' + most + '</span></div></div>'
+    + '<p>' + (more ? '<b>' + fmt(more) + ' more</b> than you expect to sell.' : '<b>Exactly</b> what you expect to sell.')
+    + ' Cost: <b>' + fmtE(made * ECON.cost) + '</b>, sold or not.</p>';
+}
+function drawLaunch(){
+  options(el('o-sp'), SP_LEVELS, state.sp, function(){ return ''; },
+    function(v){ state.sp = v; drawLaunch(); renderFoot(); save(); });
+  if(!state.sp){ el('c-sp').innerHTML = '<p class="muted">A piece in Paris cannot move to Tokyo.</p>'; return; }
+  const x = placeAtLaunch(producedPerBag(state.st || 80), state.sp), n = BAGS.length;
+  el('c-sp').innerHTML = '<div class="split num">'
+    + '<div class="a" style="flex-grow:' + x.A + '"><b>' + x.A * n + '</b><span>Paris</span></div>'
+    + '<div class="b" style="flex-grow:' + x.B + '"><b>' + x.B * n + '</b><span>Tokyo</span></div>'
+    + '<div class="w' + (x.central ? '' : ' zero') + '" style="flex-grow:' + x.central + '"><b>' + x.central * n + '</b><span>Warehouse</span></div></div>'
+    + '<p>' + (!x.central ? 'Nothing is left to send where it sells.' : state.sp >= 70 ? 'Little is left to send where it sells.'
+      : state.sp <= 40 ? 'Most of it can still go where it sells.' : 'About half is still free to go where it sells.') + '</p>';
+}
+function drawWho(){
+  const host = el('o-who');
+  host.innerHTML = '';
+  CAST.forEach(function(c){
+    const g = guess(EXAMPLE, c.n);
+    const b = button('<span class="mini" aria-hidden="true">' + EXAMPLE.map(function(v, i){
+        return '<i' + (i >= EXAMPLE.length - c.n ? ' class="on"' : '') + ' style="height:' + (v / 6 * 100) + '%"></i>'; }).join('') + '</span>'
+      + '<span class="nm"><b>' + c.name + '</b><span>' + c.line + '</span></span>'
+      + '<span class="eg2 num">guesses <b>' + g + '</b><br>keeps <b>' + shelfTarget(EXAMPLE, c.n) + '</b></span>',
+      'who', function(){ state.pid = c.id; drawWho(); renderFoot(); save(); });
+    b.setAttribute('aria-pressed', String(c.id === state.pid));
+    host.appendChild(b);
+  });
+  el('who-rule').innerHTML = 'Each keeps <b>' + COVER + ' weeks</b> of their guess on the shelf. The warehouse tops it up every week.';
+}
+
+/* =========================================================================
+   4. THE FILM — thirteen weeks, about two seconds each
+   =========================================================================
+   Three beats a week, the game's own: what was shipped arrives, the customers
+   come, the restocker ships. Rows keep a fixed height and every figure a
+   fixed place, so nothing jumps from one week to the next. */
+function rows(host, key){
+  host.innerHTML = BAGS.map(function(b, i){
+    return '<div class="brow" id="' + key + i + '">' + bagIcon(i, 15) + '<span class="bn">' + b.name + '</span>'
+         + '<span class="bar"><i style="background:' + b.color + '"></i></span><span class="q num">0</span></div>'; }).join('');
+}
+function setPlace(key, arr){
+  arr.forEach(function(v, i){
+    const r = el(key + i);
+    r.querySelector('.bar i').style.width = Math.min(100, v / run.maxShelf * 100) + '%';
+    r.querySelector('.q').textContent = v;
+    r.classList.toggle('out', v === 0);
+  });
+  el('f-' + key).textContent = sum(arr);
+}
+function setWarehouse(arr){
+  const total = run.launch.central * BAGS.length || 1;
+  el('f-wstack').innerHTML = arr.map(function(v, i){
+    return '<i style="width:' + (v / total * 100) + '%;background:' + BAGS[i].color + '"></i>'; }).join('');
+  el('f-w').textContent = sum(arr);
+}
+function strip(host, upTo, now){
+  host.innerHTML = run.weeks.map(function(k){
+    if(k.w > upTo) return '<button type="button" class="todo" data-w="' + k.w + '" aria-label="week ' + k.w + '" tabindex="-1"></button>';
+    return '<button type="button" data-w="' + k.w + '"' + (k.w === now ? ' class="now"' : '') + ' aria-label="week ' + k.w
+         + ': sold ' + k.tSold + ', lost ' + k.tLost + '">'
+         + '<span style="flex-grow:' + (run.maxAsked - k.tSold - k.tLost) + '"></span>'
+         + (k.tLost ? '<u style="flex-grow:' + k.tLost + '"></u>' : '')
+         + '<i style="flex-grow:' + k.tSold + '"></i></button>'; }).join('');
+}
+function totalsTo(w){
+  let s = 0, l = 0;
+  run.weeks.forEach(function(k){ if(k.w <= w){ s += k.tSold; l += k.tLost; } });
+  return { s:s, l:l };
+}
+function weekLine(k, s){
+  const m = sum(k.lost[s]);
+  return 'asked ' + sum(k.asked[s]) + ' · <b>sold ' + sum(k.sold[s]) + '</b>' + (m ? ' · <em>lost ' + m + '</em>' : '');
+}
+function frame(w, phase){
+  const k = run.weeks[w - 1];
+  el('pill').textContent = 'Week ' + w + ' / ' + WEEKS;
+  if(phase === 0){                                     /* what was shipped last week arrives */
+    setPlace('a', k.arrived.A); setPlace('b', k.arrived.B);
+    setWarehouse(w === 1 ? BAGS.map(function(){ return run.launch.central; }) : run.weeks[w - 2].after.W);
+    el('f-aline').innerHTML = '&nbsp;'; el('f-bline').innerHTML = '&nbsp;'; el('f-ship').classList.remove('on');
+    const t = totalsTo(w - 1);
+    el('f-sold').textContent = t.s; el('f-lost').textContent = t.l; el('f-rev').textContent = kE(t.s * ECON.price);
+    strip(el('f-strip'), w - 1, 0);
+  }else if(phase === 1){                               /* the customers of the week */
+    setPlace('a', k.after.A); setPlace('b', k.after.B);
+    el('f-aline').innerHTML = weekLine(k, 'A'); el('f-bline').innerHTML = weekLine(k, 'B');
+    const t = totalsTo(w);
+    el('f-sold').textContent = t.s; el('f-lost').textContent = t.l; el('f-rev').textContent = kE(t.s * ECON.price);
+    strip(el('f-strip'), w, w);
+  }else{                                               /* the restocker ships */
+    setWarehouse(k.after.W);
+    const a = sum(k.ship.A), b = sum(k.ship.B);
+    el('f-ship').innerHTML = w === WEEKS ? 'last week: nothing more can arrive'
+      : (a + b) ? '↓ ' + a + ' to Paris · ' + b + ' to Tokyo' : sum(k.after.W) ? 'nothing shipped this week' : 'the warehouse is empty';
+    el('f-ship').classList.add('on');
+  }
+}
+function start(){
+  clearTimeout(timer);
+  run = play(state.st, state.sp, state.pid);
+  paused = false;
+  rows(el('f-arows'), 'a'); rows(el('f-brows'), 'b');
+  show('film');
+  let w = 1, phase = 0;
+  const step = function(){
+    if(state.step !== 'film') return;
+    frame(w, phase);
+    const wait = [450, 800, 650][phase] / speed;
+    phase++;
+    if(phase > 2){ phase = 0; w++; }
+    if(w > WEEKS){ timer = setTimeout(function(){ if(state.step === 'film' && !paused) result(); }, 700 / speed); return; }
+    timer = setTimeout(function(){ if(!paused) step(); }, wait);
+  };
+  resumeFilm = function(){ if(w > WEEKS) result(); else step(); };
+  step();
+}
+function togglePause(){
+  paused = !paused; renderFoot();
+  if(!paused){ clearTimeout(timer); resumeFilm(); }
+}
+function toggleSpeed(){ speed = speed === 1 ? 2.5 : 1; renderFoot(); }
+
+/* =========================================================================
+   5. THE RESULT
+   ========================================================================= */
+function matrixHTML(){
+  const vals = [];
+  SP_LEVELS.forEach(function(sp){ ST_LEVELS.forEach(function(st){ vals.push(instant(st, sp).margin); }); });
+  const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  let h = '<table class="matrix"><colgroup><col class="c-axis"><col class="c-lab">'
+        + ST_LEVELS.map(function(){ return '<col>'; }).join('') + '</colgroup>'
+        + '<thead><tr><th></th><th></th><th colspan="' + ST_LEVELS.length + '">Target sell-through</th></tr>'
+        + '<tr><th></th><th></th>' + ST_LEVELS.map(function(s){ return '<th>' + s + '%</th>'; }).join('') + '</tr></thead><tbody>';
+  SP_LEVELS.forEach(function(sp, r){
+    h += '<tr>' + (r === 0 ? '<th class="axis-y" rowspan="' + SP_LEVELS.length + '">In the boutiques at launch</th>' : '')
+       + '<th>' + sp + '%</th>';
+    ST_LEVELS.forEach(function(st){
+      const v = instant(st, sp).margin, me = st === state.st && sp === state.sp;
+      h += '<td><div class="mcell num' + (me ? ' me' : '') + '" data-sq="' + st + '/' + sp + '" style="background:'
+         + scale(v, lo, hi) + '">' + fmtK(v) + '</div></td>';
+    });
+    h += '</tr>';
+  });
+  return { html:h + '</tbody></table>', lo:lo, hi:hi };
+}
+function result(){
+  clearTimeout(timer);
+  if(!run) run = play(state.st, state.sp, state.pid);
+  const r = run, me = who(state.pid), sq = instant(state.st, state.sp);
+  el('r-margin').textContent = fmtE(r.margin).replace('− ', '−');
+  el('r-margin').classList.toggle('neg', r.margin < 0);
+  el('r-you').textContent = state.st + '% target · ' + state.sp + '% in the boutiques · ' + me.name;
+  el('r-pnl').innerHTML = '<tr><td>Turnover <span>' + r.sold + ' sold × ' + fmt(ECON.price) + ' €</span></td><td>' + fmtE(r.turnover) + '</td></tr>'
+    + '<tr><td>Production <span>' + r.produced + ' made × ' + ECON.cost + ' €</span></td><td>' + fmtE(-r.cogs) + '</td></tr>'
+    + '<tr><td>Fixed cost</td><td>' + fmtE(-ECON.fixed) + '</td></tr>'
+    + '<tr><td>Margin</td><td>' + fmtE(r.margin) + '</td></tr>';
+  const sl = function(n){ return n + ' sale' + (n > 1 ? 's' : ''); };
+  /* sold over PRODUCED, as everywhere in the game - never over the forecast */
+  let why = 'Sell-through <b>' + Math.round(r.sold / r.produced * 100) + '%</b> for a target of ' + state.st + '%. ';
+  why += !r.lost ? 'Every customer was served. '
+    : '<em>' + sl(r.lost) + ' lost</em>' + (r.lostNone && r.lostElsewhere
+        ? ': ' + r.lostNone + ' with the bag sold out everywhere, ' + r.lostElsewhere + ' while it sat somewhere else. '
+        : r.lostNone ? ', the bag sold out everywhere. ' : ' while the bag sat somewhere else. ');
+  why += r.left ? '<b>' + r.left + ' pieces</b> never sold (' + [r.leftW ? r.leftW + ' in the warehouse' : '',
+      r.leftA ? r.leftA + ' in Paris' : '', r.leftB ? r.leftB + ' in Tokyo' : ''].filter(Boolean).join(', ')
+      + '): ' + fmtE(r.left * ECON.cost) + ' made for nothing.' : 'Nothing was left over.';
+  el('r-why').innerHTML = why;
+  strip(el('r-strip'), WEEKS, 0);
+  el('r-week').textContent = '';
+  /* the three restockers on the same two choices */
+  const all = CAST.map(function(c){ return { c:c, r:c.id === state.pid ? r : play(state.st, state.sp, c.id) }; });
+  el('r-cmp').innerHTML = all.map(function(x){
+    return '<div' + (x.c.id === state.pid ? ' class="me"' : '') + '><i>' + x.c.name + '</i> <span>' + x.r.lost + ' lost</span> <b>'
+         + kE(x.r.margin) + '</b></div>'; }).join('');
+  const ms = all.map(function(x){ return x.r.margin; }), gap = Math.max.apply(null, ms) - Math.min.apply(null, ms);
+  const map = matrixHTML();
+  el('r-lesson').innerHTML = (gap ? 'Here the restocker changes the margin by <b>' + kE(gap) + '</b>.'
+      : 'Here the three restockers end on <b>the same margin</b>.')
+    + ' Your first two choices: by up to <b>' + kE(map.hi - map.lo) + '</b>. The season was decided before week 1.';
+  el('r-map').innerHTML = map.html;
+  /* The square is the big screen's: a warehouse that resupplies at once. A
+     restocker who works week by week can fall a sale or two short of it, and
+     the phone says so rather than leave two figures to be compared in silence. */
+  el('r-square').innerHTML = 'Your square is ringed.' + (sq.margin === r.margin ? ''
+    : ' It reads ' + fmtK(sq.margin) + ': restocking with no delay. ' + me.name + ' lost ' + sl((sq.margin - r.margin) / ECON.price) + ' on the way.');
+  show('result');
+}
+el('r-strip').addEventListener('click', function(e){
+  const b = e.target.closest('button'); if(!b || !run) return;
+  const k = run.weeks[b.dataset.w - 1];
+  el('r-strip').querySelectorAll('button').forEach(function(x){ x.classList.toggle('now', x === b); });
+  el('r-week').textContent = 'Week ' + k.w + ': asked ' + (k.tSold + k.tLost) + ', sold ' + k.tSold + (k.tLost ? ', lost ' + k.tLost : '')
+    + ', shipped ' + k.tShip + ', ' + sum(k.after.W) + ' left in the warehouse.';
+});
+
+/* =========================================================================
+   6. START-UP
+   ========================================================================= */
+function init(){
+  const s = saved();
+  if(s && ST_LEVELS.indexOf(s.st) >= 0) state.st = s.st;
+  if(s && state.st && SP_LEVELS.indexOf(s.sp) >= 0) state.sp = s.sp;
+  if(s && state.sp && who(s.pid)) state.pid = s.pid;
+  const at = s && s.step;
+  /* Enter does what the big button says, as in the game */
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' || /^(BUTTON|A)$/.test(e.target.tagName)) return;
+    const b = el('btn-next'); if(b && !b.disabled){ e.preventDefault(); b.click(); }
+  });
+  if((at === 'film' || at === 'result') && state.pid){ rows(el('f-arows'), 'a'); rows(el('f-brows'), 'b'); result(); }
+  else if(at === 'who' && state.sp) go('who');
+  else if(at === 'launch' && state.st) go('launch');
+  else if(at === 'make') go('make');
+  else show('cover');
+}
+init();
+</script>
+</body>
+</html>

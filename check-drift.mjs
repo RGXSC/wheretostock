@@ -1,4 +1,10 @@
-/* Do the deck and the player still draw the same chart?
+/* Do the pages of the suite still tell a room the same thing?
+
+   Since December 2026 the fast forward is two pages: simulate.html, the big
+   screen (the code to scan, then every combination with and without the
+   pool - the last slide of the deck that is now archive/simulate-deck.html),
+   and fastforward.html, the season the room plays on its phones. "The deck"
+   below is simulate.html.
 
    play.html is the standalone player. It began as slide 8 of simulate.html,
    lifted out so participants could open it from one link; the deck has since
@@ -49,8 +55,10 @@ const SHARED = ['heat', 'matrix', 'key', 'best'];
 const deck = readFileSync(join(HERE, 'simulate.html'), 'utf8');
 const play = readFileSync(join(HERE, 'play.html'), 'utf8');
 const game = readFileSync(join(HERE, 'index.html'), 'utf8');
+const phone = readFileSync(join(HERE, 'fastforward.html'), 'utf8');
+const debrief = readFileSync(join(HERE, 'summary.html'), 'utf8');
 
-/* THE FIXED-COST RULE lives in all three engines and in none of the shared
+/* THE FIXED-COST RULE lives in all four engines and in none of the shared
    functions, so the check above cannot see it. It is 45% of forecast sales
    ROUNDED UP to the nearest 10 000 - the rounding is what turns 117 000 into
    the 120 000 a briefing can say out loud.
@@ -61,7 +69,7 @@ const game = readFileSync(join(HERE, 'index.html'), 'utf8');
    why it is pinned here. */
 const RULE = /Math\.ceil\(\s*ECON\.fixedPct\s*\*\s*\w+\s*\*\s*ECON\.price\s*\/\s*10000\s*\)\s*\*\s*10000/;
 
-const ENGINES = [['index.html', game], ['simulate.html', deck], ['play.html', play]];
+const ENGINES = [['index.html', game], ['simulate.html', deck], ['play.html', play], ['fastforward.html', phone]];
 const unrounded = ENGINES.filter(function(e){ return !RULE.test(e[1]); });
 /* Guard the guard. A pattern that matches nothing would report every engine
    as unrounded, and one that matched everything would report none - either
@@ -120,6 +128,48 @@ const seasonOff = [];
   }
 }
 
+/* THE PHONE PAGE plays the game's season WEEK BY WEEK - not its totals, as
+   the big screen does - so it carries a third copy of the board, the whole
+   weekly table included, the game's production rule, the squares of the big
+   screen and the debrief's colour ramp. Nothing in a browser compares any of
+   them, and each one out of step is a figure or a colour that disagrees
+   between a phone and the screen in front of the room. */
+const phoneOff = [];
+{
+  const same = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+  const one = function(src, re){ const m = src.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : null; };
+  const gameBags = literal(game, 'BAGS', '[', ']'), phoneBags = literal(phone, 'BAGS', '[', ']');
+  const gameDemand = literal(game, 'DEMAND', '{', '}'), phoneDemand = literal(phone, 'DEMAND', '{', '}');
+  if(!gameBags || !phoneBags || !gameDemand || !phoneDemand){
+    phoneOff.push('could not read the two boards — the check\'s parsing is probably what needs updating');
+  }else{
+    if(!same(gameBags, phoneBags)) phoneOff.push('the bags (key, name, colour) are not the game\'s');
+    if(!same(gameDemand, phoneDemand)) phoneOff.push('the weekly demand table is not the game\'s');
+  }
+  ['WEEKS', 'FORECAST_PER_BAG', 'SHIP_CAP'].forEach(function(k){
+    const re = new RegExp('^const ' + k + ' = ([^;]+);', 'm');
+    const a = one(game, re), b = one(phone, re);
+    if(a === null || a !== b) phoneOff.push(k + ': the game has ' + a + ', the phone page ' + b);
+  });
+  ['price', 'cost', 'fixedPct'].forEach(function(k){
+    const re = new RegExp('\\b' + k + ':\\s*([0-9.]+)');
+    const a = one(game.slice(game.indexOf('const ECON = {')), re), b = one(phone.slice(phone.indexOf('const ECON = {')), re);
+    if(a === null || a !== b) phoneOff.push('ECON.' + k + ': the game has ' + a + ', the phone page ' + b);
+  });
+  const pg = pull(game, 'producedPerBag', 'index.html'), pp = pull(phone, 'producedPerBag', 'fastforward.html');
+  if(pg.missing || pp.missing || pg.code !== pp.code) phoneOff.push('producedPerBag is not the game\'s');
+  const sd = pull(debrief, 'scale', 'summary.html'), sp = pull(phone, 'scale', 'fastforward.html');
+  if(sd.missing || sp.missing || sd.code !== sp.code) phoneOff.push('scale (the colour of a square) is not the debrief\'s');
+  const ramp = /^const RAMP = (\[\[[^;]+\]\]);/m;
+  if(one(debrief, ramp) === null || one(debrief, ramp) !== one(phone, ramp)) phoneOff.push('RAMP (the colours of the matrix) is not the debrief\'s');
+  ['ST_LEVELS', 'SP_LEVELS'].forEach(function(k){
+    const re = new RegExp('^const ' + k + ' = (\\[[^\\]]*\\]);', 'm');
+    if(one(deck, re) === null || one(deck, re) !== one(phone, re)) phoneOff.push(k + ': the phone page does not play the squares of the big screen');
+  });
+  const page = (deck.match(/^const PHONE_PAGE = '([^']+)';/m) || [])[1];
+  if(page !== 'fastforward.html') phoneOff.push('the code on the big screen points at ' + page + ', not at fastforward.html');
+}
+
 const drifted = [], missing = [];
 for(const name of SHARED){
   const a = pull(deck, name, 'simulate.html'), b = pull(play, name, 'play.html');
@@ -134,16 +184,23 @@ for(const e of unrounded)
   console.log('UNROUNDED  ' + e[0] + ' does not round the fixed cost up to the nearest 10 000');
 
 for(const line of seasonOff) console.log('SEASON  ' + line);
+for(const line of phoneOff) console.log('PHONE  ' + line);
 
-if(!drifted.length && !missing.length && !unrounded.length && !seasonOff.length){
+if(!drifted.length && !missing.length && !unrounded.length && !seasonOff.length && !phoneOff.length){
   console.log('OK  ' + SHARED.length + ' shared functions, identical in both files');
   console.log('OK  ' + ENGINES.length + ' engines apply the same fixed-cost rule');
-  console.log('OK  the deck plays the game\'s season, bag by bag and boutique by boutique');
+  console.log('OK  the big screen plays the game\'s season, bag by bag and boutique by boutique');
+  console.log('OK  the phone page plays the game\'s season week by week, on the squares of the big screen, in the debrief\'s colours');
   process.exit(0);
 }
 if(drifted.length || missing.length)
   console.log('\nThe two copies of the engine disagree. Fix the odd one out, or if the\n'
             + 'change is deliberate, make it in both files.');
+if(phoneOff.length)
+  console.log('\nThe phone page (fastforward.html) plays the game\'s own weeks and shows the\n'
+            + 'matrix of the big screen in the debrief\'s colours. Change the board in\n'
+            + 'index.html and fastforward.html together, the squares in simulate.html and\n'
+            + 'fastforward.html together, the ramp in summary.html and fastforward.html together.');
 if(seasonOff.length)
   console.log('\nThe fast-forward deck plays the game\'s own season so that a room can\n'
             + 'compare its result with the slides. Change the season totals in\n'

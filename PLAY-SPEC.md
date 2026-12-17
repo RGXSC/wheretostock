@@ -104,7 +104,7 @@ paying inside that range — at the default 200 € bag a piece drawn late costs
 it is 600 € against 1 000 € — but the **best square moves at +15%**, from 90/30 to
 80/30: dearer late capacity is answered by committing more up front. The
 default sits one step below that switch, so the first nudge changes the answer
-rather than a number. See `SIMULATE-SPEC.md` §4c for the sweep.
+rather than a number. See `archive/SIMULATE-SPEC-deck.md` §4c for the sweep.
 
 ## 3. The engine
 
@@ -130,8 +130,11 @@ raw product for a while, and the cost was exact: a 5 × 5 world is
 `2 × 13 × 5 × 5 = 650` units — *the deck's own board at the time* — and it
 charged 292 500 € where the deck charged 300 000 €. Two pages a facilitator
 shows in one session, 7 500 € apart on the same board. (Since November 2026
-the deck plays the game's two-boutique board of 260 instead — `SIMULATE-SPEC.md`
-— and the five-boutique deck is in `archive/`; the rule is unchanged.)
+the deck plays the game's two-boutique board of 260 instead —
+`archive/SIMULATE-SPEC-deck.md` — and the five-boutique deck is in `archive/`; the
+rule is unchanged. Since December 2026 that deck is archived too: the big screen
+keeps its last slide, the matrix, and the room plays the season on its phones —
+`SIMULATE-SPEC.md`.)
 
 Safe to round, and measured rather than assumed: the fixed cost is a constant
 in the objective, so it moves the **level** of every square and the **choice**
@@ -145,7 +148,7 @@ in a browser would ever notice two of them disagreeing about it.
 The model is specified in §6 below — the lognormal error, the half-central /
 half-shared split of what is held back, the committed-versus-drawn accounting,
 and why moving the premium does not re-run anything. It used to live in
-`SIMULATE-SPEC.md`; it moved here when the deck dropped the Monte Carlo, so
+the deck's spec; it moved here when the deck dropped the Monte Carlo, so
 there is still exactly one description of one model.
 
 The only bespoke code is `init()`: the wiring. Same as the deck's, minus the
@@ -294,7 +297,8 @@ the slide.
 
 ## 7. Flexible capacity in the Monte Carlo
 
-The deck puts flexibility on its deterministic board (`SIMULATE-SPEC.md` §4b).
+The deck put flexibility on its deterministic board (`archive/SIMULATE-SPEC-deck.md`
+§4b), and the big screen still switches it on and off over the whole matrix.
 This page carries the same idea at scale, on any board up to 500 × 500.
 
 The Monte Carlo has its **own** season loop — nothing to do with `computeFlex`
