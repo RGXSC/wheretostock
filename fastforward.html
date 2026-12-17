@@ -42,11 +42,6 @@
          padding:4px 11px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .stagetitle{ font-weight:800; font-size:17px; min-width:0; white-space:nowrap;
                overflow:hidden; text-overflow:ellipsis; }
-  .seg{ flex:1; max-width:280px; margin-left:auto; display:flex; border:2px solid var(--accent);
-        border-radius:8px; overflow:hidden; }
-  .seg button{ flex:1; min-height:38px; padding:4px 8px; border:0; border-radius:0; font-size:15px;
-               font-weight:800; background:var(--surface); color:var(--accent); }
-  .seg button[aria-pressed="true"]{ background:var(--accent); color:#fff; }
   .footbar{ position:fixed; left:0; right:0; bottom:0; z-index:40;
             background:var(--surface); border-top:2px solid var(--line-soft); }
   .footbar-inner{ max-width:520px; margin:0 auto; display:flex; gap:10px; align-items:center;
@@ -170,6 +165,38 @@
   @media (min-height:820px){ #s-film .strip{ height:150px; } }
 
   /* ---------------------------------------------------------- the result */
+  /* THE SWITCH OF THE RESULT is the one of the production pool on the big
+     screen (simulate.html): a real on/off toggle in a box that turns green
+     when it is on. Off, the part under it is read in turnover; on, in margin.
+     It sits at the top left of the part it turns, and stays in sight under
+     the bar while that part scrolls - the matrix is three screens below the
+     figure. Its caption names the two readings, Turnover / Margin, and the
+     one in force is in bold. The state is a class (.on), not :has(): a phone
+     with an older browser must not show Turnover in bold over a margin. */
+  .swbar{ position:sticky; top:var(--bar, 52px); z-index:30; background:var(--bg);
+          margin:0 -16px; padding:2px 16px 10px; }
+  .switch{ display:inline-flex; align-items:center; gap:12px; padding:8px 14px 8px 10px;
+           border:2px solid var(--line); border-radius:12px; background:var(--surface); cursor:pointer;
+           -webkit-tap-highlight-color:transparent; }
+  .switch.on{ border-color:var(--good); background:#f2f8f4; }
+  .switch .swname{ display:flex; align-items:baseline; gap:7px; font-size:17px; line-height:1.2; }
+  /* each name keeps the width of its bold form (the hidden copy under it), so the box does not
+     change size when the switch is thrown */
+  .switch .swname span[data-t]{ display:inline-flex; flex-direction:column; align-items:center;
+                    font-weight:500; color:var(--ink-soft); }
+  .switch .swname span[data-t]::after{ content:attr(data-t); font-weight:800; height:0; overflow:hidden;
+                    visibility:hidden; }
+  .switch .sw-sep{ color:var(--ink-soft); font-weight:500; }
+  .switch:not(.on) .swname .sw-off, .switch.on .swname .sw-on{ font-weight:800; color:var(--ink); }
+  .switch input.toggle{ -webkit-appearance:none; appearance:none; width:58px; height:32px; flex:none; margin:0;
+                        border-radius:16px; background:#b3bcc6; position:relative; cursor:pointer;
+                        transition:background .2s ease; touch-action:manipulation; }
+  .switch input.toggle::before{ content:''; position:absolute; top:4px; left:4px; width:24px; height:24px;
+                        border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.3);
+                        transition:transform .2s ease; }
+  .switch input.toggle:checked{ background:var(--good); }
+  .switch input.toggle:checked::before{ transform:translateX(26px); }
+  .switch input.toggle:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
   .figure span{ display:block; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
   .figure b{ display:block; font-size:46px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--good); }
   .figure b.neg{ color:var(--bad); }
@@ -205,14 +232,11 @@
   .mlegend{ display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; font-weight:700; color:var(--ink-soft); }
   .mlegend i{ flex:1; height:8px; border-radius:4px;
               background:linear-gradient(90deg, rgb(150,32,14), rgb(192,84,22), rgb(201,146,26), rgb(104,148,52), rgb(15,107,69)); }
-  .takeaway{ border:2px solid var(--line); background:var(--surface); border-radius:var(--radius); padding:14px 16px; }
-  .takeaway p{ font-size:14px; color:var(--ink-soft); margin:2px 0 8px; }
-  .takeaway a{ font-weight:800; color:var(--accent); }
 
   /* small phones: the same screens, a little tighter */
   @media (max-width:380px){ table.pnl td span{ display:block; margin-left:0; } .opt b{ font-size:17px; } .brow{ grid-template-columns:15px minmax(0, 56px) 1fr 18px; gap:4px; font-size:11.5px; } }
   @media (max-width:350px){
-    .wrap{ padding-left:12px; padding-right:12px; } .card{ padding:14px; }
+    .wrap{ padding-left:12px; padding-right:12px; } .card{ padding:14px; } .swbar{ margin:0 -12px; padding:2px 12px 10px; }
     .opt b{ font-size:16px; } .opts{ gap:5px; } .who{ grid-template-columns:34px 1fr auto; gap:9px; padding:9px 10px; }
     .brow{ grid-template-columns:minmax(0, 50px) 1fr 18px; } .brow svg{ display:none; }
   }
@@ -229,13 +253,6 @@
   <div class="topbar-inner">
     <span class="pill num" id="pill">Fast forward</span>
     <span class="stagetitle" id="stitle"></span>
-    <!-- THE RESULT IS READ TWICE: turnover first, then margin - the order of the
-         game, where the room sees its turnover and the P&L comes after. One
-         switch for the whole screen, in the bar that stays in sight. -->
-    <div class="seg hidden" id="metric" role="group" aria-label="Figure shown">
-      <button type="button" data-metric="turnover" aria-pressed="true">Turnover</button>
-      <button type="button" data-metric="margin" aria-pressed="false">Margin</button>
-    </div>
   </div>
 </header>
 
@@ -308,32 +325,39 @@
 
 <!-- ========================================================== 5 RESULT -->
 <section id="s-result" class="hidden">
-  <div class="card">
-    <div class="figure"><span id="r-label">Your turnover</span><b class="num" id="r-figure">–</b><p id="r-you"></p></div>
-    <table class="pnl"><tbody id="r-pnl"></tbody></table>
-  </div>
-  <p class="note" id="r-why" style="margin-bottom:12px;"></p>
-  <div class="card">
+  <!-- The film ends on the thirteen weeks and the result opens on them. -->
+  <div class="card" id="r-weeks">
     <h3>Your thirteen weeks</h3>
     <div class="strip" id="r-strip" style="margin-top:10px;"></div>
     <div class="stripcap"><span>week 1</span><span>sold <em>· lost</em> — tap a week</span><span>week 13</span></div>
     <p id="r-week" class="num"></p>
   </div>
-  <div class="card">
-    <h3>Same choices, the three restockers</h3>
-    <div class="cmp num" id="r-cmp"></div>
-  </div>
-  <p class="note" id="r-lesson" style="margin-bottom:12px;"></p>
-  <div class="card">
-    <h3>Every combination <span class="muted" style="font-weight:600;" id="r-map-what">— turnover, k€</span></h3>
-    <div id="r-map"></div>
-    <div class="mlegend"><span>worst</span><i></i><span>best</span></div>
-    <p class="small muted" id="r-square" style="margin-top:8px;"></p>
-  </div>
-  <div class="takeaway">
-    <h3>Play a full season yourself</h3>
-    <p>Any collection, any network, as many seasons as it takes.</p>
-    <a id="take-link" href="play.html">Open the simulator →</a>
+  <!-- THE PART THAT IS READ TWICE: turnover first, then margin - the order of
+       the game, where a room sees its turnover and the P&L comes after. Its
+       switch is the first thing in it, at the top left. -->
+  <div id="r-part">
+    <div class="swbar" id="swbar">
+      <label class="switch" id="metric-switch">
+        <input type="checkbox" id="ck-margin" class="toggle" role="switch" aria-label="Show the margin instead of the turnover">
+        <span class="swname"><span class="sw-off" data-t="Turnover">Turnover</span><span class="sw-sep">/</span><span class="sw-on" data-t="Margin">Margin</span></span>
+      </label>
+    </div>
+    <div class="card">
+      <div class="figure"><span id="r-label">Your turnover</span><b class="num" id="r-figure">–</b><p id="r-you"></p></div>
+      <table class="pnl"><tbody id="r-pnl"></tbody></table>
+    </div>
+    <p class="note" id="r-why" style="margin-bottom:12px;"></p>
+    <div class="card">
+      <h3>Same choices, the three restockers</h3>
+      <div class="cmp num" id="r-cmp"></div>
+    </div>
+    <p class="note" id="r-lesson" style="margin-bottom:12px;"></p>
+    <div class="card">
+      <h3>Every combination <span class="muted" style="font-weight:600;" id="r-map-what">— turnover, k€</span></h3>
+      <div id="r-map"></div>
+      <div class="mlegend"><span>worst</span><i></i><span>best</span></div>
+      <p class="small muted" id="r-square" style="margin-top:8px;"></p>
+    </div>
   </div>
 </section>
 
@@ -569,9 +593,7 @@ function show(step){
   state.step = step; save();
   ['cover', 'make', 'launch', 'who', 'film', 'result'].forEach(function(s){ el('s-' + s).classList.toggle('hidden', s !== step); });
   el('pill').textContent = TITLES[step][0];
-  el('stitle').textContent = step === 'film' ? tagline() : TITLES[step][1];
-  el('stitle').classList.toggle('hidden', step === 'result');
-  el('metric').classList.toggle('hidden', step !== 'result');
+  el('stitle').textContent = (step === 'film' || step === 'result') ? tagline() : TITLES[step][1];
   renderFoot();
   window.scrollTo(0, 0);
 }
@@ -794,7 +816,8 @@ function result(){
 function paint(){
   const r = run, me = who(state.pid), sq = instant(state.st, state.sp);
   const m = state.metric === 'margin' ? 'margin' : 'turnover';
-  el('metric').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.metric === m)); });
+  el('ck-margin').checked = m === 'margin';
+  el('metric-switch').classList.toggle('on', m === 'margin');
   el('r-label').textContent = 'Your ' + m;
   el('r-figure').textContent = fmtE(r[m]).replace('− ', '−');
   el('r-figure').classList.toggle('plain', m === 'turnover');
@@ -840,18 +863,29 @@ function paint(){
     : ' It reads ' + fmtK(sq[m]) + ': restocking with no delay. ' + me.name + ' lost ' + sl((sq.turnover - r.turnover) / ECON.price) + ' on the way.');
 }
 /* The two readings are not the same height (three lines of sum or four, one
-   sentence or three), so the switch holds the first block in sight where it
-   was while everything is repainted - by hand, the same in every browser
-   (html has overflow-anchor:none so that none does it a second time). */
-el('metric').addEventListener('click', function(e){
-  const b = e.target.closest('button'); if(!b || !run || b.dataset.metric === state.metric) return;
-  const bar = document.querySelector('.topbar').getBoundingClientRect().bottom;
-  const ref = Array.prototype.slice.call(el('s-result').children)
-    .filter(function(x){ return x.getBoundingClientRect().bottom > bar; })[0];
-  const before = ref ? ref.getBoundingClientRect().top : 0;
-  state.metric = b.dataset.metric; save(); paint();
-  if(ref) window.scrollBy(0, ref.getBoundingClientRect().top - before);
+   sentence or three), so the switch holds in place what the player is
+   looking at while everything is repainted - by hand, the same in every
+   browser (html has overflow-anchor:none so that none does it a second
+   time). With the switch still where it was drawn, that is the figure under
+   it, and the screen simply grows downwards. Once the part has scrolled and
+   the switch rides under the bar, it is the block in the middle of what is
+   in sight - the restockers, the matrix. */
+el('ck-margin').addEventListener('change', function(){
+  if(!run) return;
+  const rect = function(x){ return x.getBoundingClientRect(); };
+  const bar = rect(document.querySelector('.topbar')).bottom, sw = rect(el('swbar'));
+  const top = Math.max(bar, sw.bottom), bottom = rect(document.querySelector('.footbar')).top, mid = (top + bottom) / 2;
+  const blocks = Array.prototype.slice.call(el('r-part').children)
+    .filter(function(x){ return x.id !== 'swbar' && rect(x).bottom > top + 1; });
+  const riding = sw.top <= bar + 1;
+  const ref = (riding && blocks.filter(function(x){ return rect(x).bottom >= mid; })[0]) || blocks[0];
+  const before = ref ? rect(ref).top : 0;
+  state.metric = this.checked ? 'margin' : 'turnover'; save(); paint();
+  if(ref) window.scrollBy(0, rect(ref).top - before);
 });
+/* where the switch stops when it rides: just under the bar, whatever its height */
+function measureBar(){ document.documentElement.style.setProperty('--bar', document.querySelector('.topbar').offsetHeight + 'px'); }
+window.addEventListener('resize', measureBar);
 el('r-strip').addEventListener('click', function(e){
   const b = e.target.closest('button'); if(!b || !run) return;
   const k = run.weeks[b.dataset.w - 1];
@@ -864,6 +898,7 @@ el('r-strip').addEventListener('click', function(e){
    6. START-UP
    ========================================================================= */
 function init(){
+  measureBar();
   const s = saved();
   if(s && ST_LEVELS.indexOf(s.st) >= 0) state.st = s.st;
   if(s && state.st && SP_LEVELS.indexOf(s.sp) >= 0) state.sp = s.sp;
