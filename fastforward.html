@@ -22,7 +22,7 @@
     --line:#c6ced7; --line-soft:#e2e7ec; --accent:#12557f; --accent-soft:#e7f0f7;
     --good:#0f6b45; --bad:#8a3115; --miss:#c0341a; --real:#1b3a57; --radius:10px;
   }
-  html{ -webkit-text-size-adjust:100%; }
+  html{ -webkit-text-size-adjust:100%; overflow-anchor:none; }
   body{ font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         background:var(--bg); color:var(--ink); font-size:17px; line-height:1.45;
         -webkit-font-smoothing:antialiased; }
@@ -42,6 +42,11 @@
          padding:4px 11px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .stagetitle{ font-weight:800; font-size:17px; min-width:0; white-space:nowrap;
                overflow:hidden; text-overflow:ellipsis; }
+  .seg{ flex:1; max-width:280px; margin-left:auto; display:flex; border:2px solid var(--accent);
+        border-radius:8px; overflow:hidden; }
+  .seg button{ flex:1; min-height:38px; padding:4px 8px; border:0; border-radius:0; font-size:15px;
+               font-weight:800; background:var(--surface); color:var(--accent); }
+  .seg button[aria-pressed="true"]{ background:var(--accent); color:#fff; }
   .footbar{ position:fixed; left:0; right:0; bottom:0; z-index:40;
             background:var(--surface); border-top:2px solid var(--line-soft); }
   .footbar-inner{ max-width:520px; margin:0 auto; display:flex; gap:10px; align-items:center;
@@ -165,10 +170,11 @@
   @media (min-height:820px){ #s-film .strip{ height:150px; } }
 
   /* ---------------------------------------------------------- the result */
-  .margin span{ display:block; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
-  .margin b{ display:block; font-size:46px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--good); }
-  .margin b.neg{ color:var(--bad); }
-  .margin p{ margin-top:4px; font-size:14px; color:var(--ink-soft); }
+  .figure span{ display:block; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
+  .figure b{ display:block; font-size:46px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--good); }
+  .figure b.neg{ color:var(--bad); }
+  .figure b.plain{ color:var(--ink); }
+  .figure p{ margin-top:4px; font-size:14px; color:var(--ink-soft); }
   table.pnl{ width:100%; border-collapse:collapse; font-size:15px; margin-top:12px; font-variant-numeric:tabular-nums; }
   table.pnl td{ padding:6px 0; border-bottom:1px solid var(--line-soft); }
   table.pnl td:last-child{ text-align:right; font-weight:800; white-space:nowrap; padding-left:8px; }
@@ -204,7 +210,7 @@
   .takeaway a{ font-weight:800; color:var(--accent); }
 
   /* small phones: the same screens, a little tighter */
-  @media (max-width:380px){ .opt b{ font-size:17px; } .brow{ grid-template-columns:15px minmax(0, 56px) 1fr 18px; gap:4px; font-size:11.5px; } }
+  @media (max-width:380px){ table.pnl td span{ display:block; margin-left:0; } .opt b{ font-size:17px; } .brow{ grid-template-columns:15px minmax(0, 56px) 1fr 18px; gap:4px; font-size:11.5px; } }
   @media (max-width:350px){
     .wrap{ padding-left:12px; padding-right:12px; } .card{ padding:14px; }
     .opt b{ font-size:16px; } .opts{ gap:5px; } .who{ grid-template-columns:34px 1fr auto; gap:9px; padding:9px 10px; }
@@ -223,6 +229,13 @@
   <div class="topbar-inner">
     <span class="pill num" id="pill">Fast forward</span>
     <span class="stagetitle" id="stitle"></span>
+    <!-- THE RESULT IS READ TWICE: turnover first, then margin - the order of the
+         game, where the room sees its turnover and the P&L comes after. One
+         switch for the whole screen, in the bar that stays in sight. -->
+    <div class="seg hidden" id="metric" role="group" aria-label="Figure shown">
+      <button type="button" data-metric="turnover" aria-pressed="true">Turnover</button>
+      <button type="button" data-metric="margin" aria-pressed="false">Margin</button>
+    </div>
   </div>
 </header>
 
@@ -296,7 +309,7 @@
 <!-- ========================================================== 5 RESULT -->
 <section id="s-result" class="hidden">
   <div class="card">
-    <div class="margin"><span>Your margin</span><b class="num" id="r-margin">–</b><p id="r-you"></p></div>
+    <div class="figure"><span id="r-label">Your turnover</span><b class="num" id="r-figure">–</b><p id="r-you"></p></div>
     <table class="pnl"><tbody id="r-pnl"></tbody></table>
   </div>
   <p class="note" id="r-why" style="margin-bottom:12px;"></p>
@@ -312,7 +325,7 @@
   </div>
   <p class="note" id="r-lesson" style="margin-bottom:12px;"></p>
   <div class="card">
-    <h3>Every combination <span class="muted" style="font-weight:600;">— margin, k€</span></h3>
+    <h3>Every combination <span class="muted" style="font-weight:600;" id="r-map-what">— turnover, k€</span></h3>
     <div id="r-map"></div>
     <div class="mlegend"><span>worst</span><i></i><span>best</span></div>
     <p class="small muted" id="r-square" style="margin-top:8px;"></p>
@@ -541,7 +554,7 @@ function scale(v, lo, hi){
    3. THE SCREENS
    ========================================================================= */
 const STORAGE_KEY = 'wheretostock.fastforward.v1';
-let state = { step:'cover', st:null, sp:null, pid:null };
+let state = { step:'cover', st:null, sp:null, pid:null, metric:'turnover' };
 let run = null, timer = null, paused = false, speed = 1, resumeFilm = null;
 const TITLES = { cover:['Fast forward', ''], make:['1 / 3', 'Production'],
                  launch:['2 / 3', 'Launch'], who:['3 / 3', 'Restocking'], film:['Week 1 / 13', ''], result:['Result', ''] };
@@ -556,7 +569,9 @@ function show(step){
   state.step = step; save();
   ['cover', 'make', 'launch', 'who', 'film', 'result'].forEach(function(s){ el('s-' + s).classList.toggle('hidden', s !== step); });
   el('pill').textContent = TITLES[step][0];
-  el('stitle').textContent = (step === 'film' || step === 'result') ? tagline() : TITLES[step][1];
+  el('stitle').textContent = step === 'film' ? tagline() : TITLES[step][1];
+  el('stitle').classList.toggle('hidden', step === 'result');
+  el('metric').classList.toggle('hidden', step !== 'result');
   renderFoot();
   window.scrollTo(0, 0);
 }
@@ -717,6 +732,7 @@ function frame(w, phase){
 function start(){
   clearTimeout(timer);
   run = play(state.st, state.sp, state.pid);
+  state.metric = 'turnover';             /* every season is read turnover first */
   paused = false;
   rows(el('f-arows'), 'a'); rows(el('f-brows'), 'b');
   show('film');
@@ -742,9 +758,9 @@ function toggleSpeed(){ speed = speed === 1 ? 2.5 : 1; renderFoot(); }
 /* =========================================================================
    5. THE RESULT
    ========================================================================= */
-function matrixHTML(){
+function matrixHTML(metric){
   const vals = [];
-  SP_LEVELS.forEach(function(sp){ ST_LEVELS.forEach(function(st){ vals.push(instant(st, sp).margin); }); });
+  SP_LEVELS.forEach(function(sp){ ST_LEVELS.forEach(function(st){ vals.push(instant(st, sp)[metric]); }); });
   const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   let h = '<table class="matrix"><colgroup><col class="c-axis"><col class="c-lab">'
         + ST_LEVELS.map(function(){ return '<col>'; }).join('') + '</colgroup>'
@@ -754,7 +770,7 @@ function matrixHTML(){
     h += '<tr>' + (r === 0 ? '<th class="axis-y" rowspan="' + SP_LEVELS.length + '">In the boutiques at launch</th>' : '')
        + '<th>' + sp + '%</th>';
     ST_LEVELS.forEach(function(st){
-      const v = instant(st, sp).margin, me = st === state.st && sp === state.sp;
+      const v = instant(st, sp)[metric], me = st === state.st && sp === state.sp;
       h += '<td><div class="mcell num' + (me ? ' me' : '') + '" data-sq="' + st + '/' + sp + '" style="background:'
          + scale(v, lo, hi) + '">' + fmtK(v) + '</div></td>';
     });
@@ -765,45 +781,77 @@ function matrixHTML(){
 function result(){
   clearTimeout(timer);
   if(!run) run = play(state.st, state.sp, state.pid);
-  const r = run, me = who(state.pid), sq = instant(state.st, state.sp);
-  el('r-margin').textContent = fmtE(r.margin).replace('− ', '−');
-  el('r-margin').classList.toggle('neg', r.margin < 0);
-  el('r-you').textContent = state.st + '% target · ' + state.sp + '% in the boutiques · ' + me.name;
-  el('r-pnl').innerHTML = '<tr><td>Turnover <span>' + r.sold + ' sold × ' + fmt(ECON.price) + ' €</span></td><td>' + fmtE(r.turnover) + '</td></tr>'
-    + '<tr><td>Production <span>' + r.produced + ' made × ' + ECON.cost + ' €</span></td><td>' + fmtE(-r.cogs) + '</td></tr>'
-    + '<tr><td>Fixed cost</td><td>' + fmtE(-ECON.fixed) + '</td></tr>'
-    + '<tr><td>Margin</td><td>' + fmtE(r.margin) + '</td></tr>';
-  const sl = function(n){ return n + ' sale' + (n > 1 ? 's' : ''); };
-  /* sold over PRODUCED, as everywhere in the game - never over the forecast */
-  let why = 'Sell-through <b>' + Math.round(r.sold / r.produced * 100) + '%</b> for a target of ' + state.st + '%. ';
-  why += !r.lost ? 'Every customer was served. '
-    : '<em>' + sl(r.lost) + ' lost</em>' + (r.lostNone && r.lostElsewhere
-        ? ': ' + r.lostNone + ' with the bag sold out everywhere, ' + r.lostElsewhere + ' while it sat somewhere else. '
-        : r.lostNone ? ', the bag sold out everywhere. ' : ' while the bag sat somewhere else. ');
-  why += r.left ? '<b>' + r.left + ' pieces</b> never sold (' + [r.leftW ? r.leftW + ' in the warehouse' : '',
-      r.leftA ? r.leftA + ' in Paris' : '', r.leftB ? r.leftB + ' in Tokyo' : ''].filter(Boolean).join(', ')
-      + '): ' + fmtE(r.left * ECON.cost) + ' made for nothing.' : 'Nothing was left over.';
-  el('r-why').innerHTML = why;
+  el('r-you').textContent = state.st + '% target · ' + state.sp + '% in the boutiques · ' + who(state.pid).name;
   strip(el('r-strip'), WEEKS, 0);
   el('r-week').textContent = '';
+  paint();
+  show('result');
+}
+/* Everything on the result that reads differently in turnover and in margin:
+   the figure and its sum, the sentence under it, the three restockers, the
+   matrix. The switch repaints it in place - the screen stays where the player
+   was looking. */
+function paint(){
+  const r = run, me = who(state.pid), sq = instant(state.st, state.sp);
+  const m = state.metric === 'margin' ? 'margin' : 'turnover';
+  el('metric').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.metric === m)); });
+  el('r-label').textContent = 'Your ' + m;
+  el('r-figure').textContent = fmtE(r[m]).replace('− ', '−');
+  el('r-figure').classList.toggle('plain', m === 'turnover');
+  el('r-figure').classList.toggle('neg', m === 'margin' && r.margin < 0);
+  const sl = function(n){ return n + ' sale' + (n > 1 ? 's' : ''); };
+  const lostTxt = !r.lost ? 'Every customer was served.'
+    : '<em>' + sl(r.lost) + ' lost</em>' + (r.lostNone && r.lostElsewhere
+        ? ': ' + r.lostNone + ' with the bag sold out everywhere, ' + r.lostElsewhere + ' while it sat somewhere else.'
+        : r.lostNone ? ', the bag sold out everywhere.' : ' while the bag sat somewhere else.');
+  if(m === 'turnover'){
+    /* what the customers asked for, less what they did not find */
+    el('r-pnl').innerHTML = '<tr><td>Asked for <span>' + (r.sold + r.lost) + ' pieces × ' + fmt(ECON.price) + ' €</span></td><td>' + fmtE((r.sold + r.lost) * ECON.price) + '</td></tr>'
+      + '<tr><td>Sales lost <span>' + r.lost + ' × ' + fmt(ECON.price) + ' €</span></td><td>' + fmtE(-r.lost * ECON.price) + '</td></tr>'
+      + '<tr><td>Turnover <span>' + r.sold + ' sold</span></td><td>' + fmtE(r.turnover) + '</td></tr>';
+    el('r-why').innerHTML = lostTxt;
+  }else{
+    el('r-pnl').innerHTML = '<tr><td>Turnover <span>' + r.sold + ' sold × ' + fmt(ECON.price) + ' €</span></td><td>' + fmtE(r.turnover) + '</td></tr>'
+      + '<tr><td>Production <span>' + r.produced + ' made × ' + ECON.cost + ' €</span></td><td>' + fmtE(-r.cogs) + '</td></tr>'
+      + '<tr><td>Fixed cost</td><td>' + fmtE(-ECON.fixed) + '</td></tr>'
+      + '<tr><td>Margin</td><td>' + fmtE(r.margin) + '</td></tr>';
+    /* sold over PRODUCED, as everywhere in the game - never over the forecast */
+    el('r-why').innerHTML = 'Sell-through <b>' + Math.round(r.sold / r.produced * 100) + '%</b> for a target of ' + state.st + '%. ' + lostTxt + ' '
+      + (r.left ? '<b>' + r.left + ' pieces</b> never sold (' + [r.leftW ? r.leftW + ' in the warehouse' : '',
+          r.leftA ? r.leftA + ' in Paris' : '', r.leftB ? r.leftB + ' in Tokyo' : ''].filter(Boolean).join(', ')
+          + '): ' + fmtE(r.left * ECON.cost) + ' made for nothing.' : 'Nothing was left over.');
+  }
   /* the three restockers on the same two choices */
   const all = CAST.map(function(c){ return { c:c, r:c.id === state.pid ? r : play(state.st, state.sp, c.id) }; });
   el('r-cmp').innerHTML = all.map(function(x){
     return '<div' + (x.c.id === state.pid ? ' class="me"' : '') + '><i>' + x.c.name + '</i> <span>' + x.r.lost + ' lost</span> <b>'
-         + kE(x.r.margin) + '</b></div>'; }).join('');
-  const ms = all.map(function(x){ return x.r.margin; }), gap = Math.max.apply(null, ms) - Math.min.apply(null, ms);
-  const map = matrixHTML();
-  el('r-lesson').innerHTML = (gap ? 'Here the restocker changes the margin by <b>' + kE(gap) + '</b>.'
-      : 'Here the three restockers end on <b>the same margin</b>.')
+         + kE(x.r[m]) + '</b></div>'; }).join('');
+  const vs = all.map(function(x){ return x.r[m]; }), gap = Math.max.apply(null, vs) - Math.min.apply(null, vs);
+  const map = matrixHTML(m);
+  el('r-lesson').innerHTML = (gap ? 'Here the restocker changes the ' + m + ' by <b>' + kE(gap) + '</b>.'
+      : 'Here the three restockers end on <b>the same ' + m + '</b>.')
     + ' Your first two choices: by up to <b>' + kE(map.hi - map.lo) + '</b>. The season was decided before week 1.';
+  el('r-map-what').textContent = '— ' + m + ', k€';
   el('r-map').innerHTML = map.html;
   /* The square is the big screen's: a warehouse that resupplies at once. A
-     restocker who works week by week can fall a sale or two short of it, and
-     the phone says so rather than leave two figures to be compared in silence. */
-  el('r-square').innerHTML = 'Your square is ringed.' + (sq.margin === r.margin ? ''
-    : ' It reads ' + fmtK(sq.margin) + ': restocking with no delay. ' + me.name + ' lost ' + sl((sq.margin - r.margin) / ECON.price) + ' on the way.');
-  show('result');
+     restocker who works week by week can fall a sale short of it, and the
+     phone says so rather than leave two figures to be compared in silence. */
+  el('r-square').innerHTML = 'Your square is ringed.' + (sq[m] === r[m] ? ''
+    : ' It reads ' + fmtK(sq[m]) + ': restocking with no delay. ' + me.name + ' lost ' + sl((sq.turnover - r.turnover) / ECON.price) + ' on the way.');
 }
+/* The two readings are not the same height (three lines of sum or four, one
+   sentence or three), so the switch holds the first block in sight where it
+   was while everything is repainted - by hand, the same in every browser
+   (html has overflow-anchor:none so that none does it a second time). */
+el('metric').addEventListener('click', function(e){
+  const b = e.target.closest('button'); if(!b || !run || b.dataset.metric === state.metric) return;
+  const bar = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  const ref = Array.prototype.slice.call(el('s-result').children)
+    .filter(function(x){ return x.getBoundingClientRect().bottom > bar; })[0];
+  const before = ref ? ref.getBoundingClientRect().top : 0;
+  state.metric = b.dataset.metric; save(); paint();
+  if(ref) window.scrollBy(0, ref.getBoundingClientRect().top - before);
+});
 el('r-strip').addEventListener('click', function(e){
   const b = e.target.closest('button'); if(!b || !run) return;
   const k = run.weeks[b.dataset.w - 1];
@@ -820,6 +868,7 @@ function init(){
   if(s && ST_LEVELS.indexOf(s.st) >= 0) state.st = s.st;
   if(s && state.st && SP_LEVELS.indexOf(s.sp) >= 0) state.sp = s.sp;
   if(s && state.sp && who(s.pid)) state.pid = s.pid;
+  if(s && s.metric === 'margin') state.metric = 'margin';
   const at = s && s.step;
   /* Enter does what the big button says, as in the game */
   document.addEventListener('keydown', function(e){

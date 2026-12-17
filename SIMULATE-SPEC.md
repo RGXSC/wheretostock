@@ -27,7 +27,7 @@ colours, one bar at the foot with Back and the one thing to do next.
 | 2 / 3 | **How much goes to the boutiques at launch?** 30 to 100%; the split Paris / Tokyo / warehouse |
 | 3 / 3 | **Who restocks the boutiques?** Three characters, one small example |
 | the film | thirteen weeks, three beats each (arrivals, customers, shipment): about 25 seconds; Pause, Faster (× 2.5), To the end |
-| the result | margin, the P&L in four lines, where sales were lost and what was left, the thirteen weeks (tap one), the three restockers on the same two choices, the matrix |
+| the result | read twice, **turnover first**, then margin (one switch in the top bar): the figure and its sum, where sales were lost and what was left, the thirteen weeks (tap one), the three restockers on the same two choices, the matrix |
 
 Nothing is chosen for the player (Next waits for a choice), nothing is typed,
 and nothing leaves the phone. `sessionStorage` keeps the three choices, so a
@@ -83,11 +83,25 @@ the three reached the best square of the matrix (80/30, 72 000 €). So who
 restocks changes the film and hardly the result — which is the point the result
 screen makes: *the season was decided before week 1*.
 
+### The result is read twice
+
+Turnover first, margin second - the order of the game, where a room sees its
+turnover and the P&L comes after. One switch, *Turnover / Margin*, in the bar
+that stays in sight, turns the whole screen: the figure (plain for the turnover;
+green, or red when negative, for the margin), its sum (asked for, less sales
+lost; or turnover, less production, less the fixed cost), the sentence under it,
+the three restockers and the matrix. Every season opens on the turnover
+(`start()` resets `state.metric`); a page reloaded comes back on the reading it
+was showing. The two readings are not the same height, so the switch holds the
+first block in sight where it was while the screen is repainted (by hand:
+`html` has `overflow-anchor:none`).
+
 ### The matrix on the phone
 
 It is the big screen's, square for square: `instant(st, sp)` is
 `simulate.html`'s `run()` in a few lines, and the tests compare the two pages on
-all 40 squares, turnover and margin. It is turned like the debrief's map —
+all 40 squares, turnover and margin. It shows the figure the switch is on, each
+with its own colour range. It is turned like the debrief's map —
 **target sell-through across, low to high; share in the boutiques at launch
 down the side, low at the top** — and coloured with the debrief's ramp (`RAMP`
 and `scale` from `summary.html`, compared by `check-drift.mjs`): red at the
