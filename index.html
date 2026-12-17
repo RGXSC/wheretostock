@@ -167,57 +167,96 @@
   /* --------------------------------------------------------- game header */
   /* NB: not called ".bar" — that class is the stock bars, and its
      height/overflow would clip this header shut. */
-  header.topbar{ position:sticky; top:0; z-index:30; background:var(--surface);
-              border-bottom:2px solid var(--line); }
-  .bar-inner{ display:flex; align-items:center; gap:16px; flex-wrap:wrap;
-              padding:10px 18px; max-width:1180px; margin:0 auto; }
+  /* The header is one band of two rows: the week, the team and the counters,
+     then the four steps of the week with the two locked decisions beside
+     them. Its white band is painted by #screen-game (it runs the whole width
+     of the window, whatever the width of the stage). */
+  header.topbar{ position:relative; z-index:3; display:flex; flex-wrap:wrap; align-items:center;
+                 padding-right:18px; }
+  .bar-inner{ flex:1 1 100%; min-width:0; display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap;
+              padding:6px 0 6px 18px; }
   .weekbox{ display:flex; align-items:baseline; gap:8px; padding:4px 16px;
             border-radius:var(--radius); background:var(--live); color:#fff; }
-  .weekbox .n{ font-size:36px; font-weight:800; line-height:1; }
+  .weekbox .n{ font-size:28px; font-weight:800; line-height:1; }
   .weekbox .of{ font-size:14px; opacity:.9; }
-  .bar-meta{ flex:1 1 180px; min-width:0; }
-  .bar-meta .t{ font-size:19px; font-weight:800; white-space:nowrap;
+  .bar-meta{ flex:1 1 90px; min-width:0; }
+  .bar-meta .t{ font-size:17px; font-weight:800; white-space:nowrap;
                 overflow:hidden; text-overflow:ellipsis; }
   .bar-meta .g{ font-size:14px; color:var(--ink-soft); }
   .kpi{ text-align:right; }
   .kpi .k{ font-size:12px; font-weight:700; text-transform:uppercase;
            letter-spacing:.05em; color:var(--ink-soft); }
-  .kpi .v{ font-size:23px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .kpi .v{ font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .bar-inner .btn-ghost{ min-height:40px; padding:6px 13px; }
 
   /* ------------------------------------------------------------- steps */
-  .steps{ display:flex; gap:8px; padding:10px 18px 12px; max-width:1180px;
-          margin:0 auto; flex-wrap:wrap; }
-  .step{ flex:1 1 150px; display:flex; align-items:center; gap:10px;
-         padding:8px 14px; border:2px solid var(--line-soft); border-radius:var(--radius);
-         background:var(--surface); color:var(--ink-soft); font-weight:700; font-size:15px; }
-  .step .num{ width:26px; height:26px; border-radius:50%; background:var(--line-soft);
-              color:var(--ink-soft); display:grid; place-items:center; font-size:14px; flex:none; }
+  .steps{ flex:1 1 auto; display:flex; gap:8px; padding:0 0 8px 18px; flex-wrap:wrap; }
+  .step{ flex:1 1 auto; display:flex; align-items:center; gap:10px; white-space:nowrap;
+         padding:5px 11px; border:2px solid var(--line-soft); border-radius:var(--radius);
+         background:var(--surface); color:var(--ink-soft); font-weight:700; font-size:14px; }
+  .step .num{ width:22px; height:22px; border-radius:50%; background:var(--line-soft);
+              color:var(--ink-soft); display:grid; place-items:center; font-size:13px; flex:none; }
   .step.active{ border-color:var(--live); color:var(--ink); background:#eefaf4; }
   .step.active .num{ background:var(--live); color:#fff; }
   .step.done{ color:var(--ink-soft); }
   .step.done .num{ background:var(--accent); color:#fff; }
 
   /* ------------------------------------------------------------- board */
-  main{ padding:16px 0 40px; }
-  .board{ display:grid; grid-template-columns:minmax(280px,1fr) minmax(360px,1.35fr);
-          gap:16px 74px; align-items:start; }
-  @media (max-width:900px){ .board{ grid-template-columns:1fr; } }
+  /* The game screen does not scroll: it is a stage, laid out at a width that
+     fitGame() picks and scaled to the window, so the decision, the warehouse
+     and both boutiques are on screen together whatever the size of the window
+     or the zoom of the browser (a zoom only changes the size of the window,
+     counted in the page's own pixels). Three arrangements; the one that
+     gives the largest scale is kept:
+       l3  decision | warehouse | boutiques          wide and short: a laptop
+       l2  decision over the warehouse | boutiques   squarer windows
+       lp  decision | warehouse, boutiques below     upright: a narrow window */
+  html.game-on, html.game-on body{ height:100%; overflow:hidden; }
+  #screen-game{ position:fixed; top:0; right:0; bottom:0; left:0; overflow:hidden; overflow:clip; background:var(--bg); }
+  #screen-game::before{ content:''; position:absolute; left:0; right:0; top:0; height:var(--hdr, 0px);
+                        background:var(--surface); border-bottom:var(--hdrline, 2px) solid var(--line); }
+  #stage{ position:absolute; left:0; top:0; width:1280px; transform-origin:0 0; }
+  #stage main{ max-width:none; margin:0; padding:12px 44px 12px 18px; }
+  .board{ position:relative; display:grid; align-items:start; gap:14px 74px; }
+  .board > *{ min-width:0; }
+  /* the least each column can hold with the largest figures of a season:
+     decision 346, warehouse 292, a boutique 414 - measured with a wide
+     system font, and given 6 to 10% more for the fonts of other systems
+     (checked with one of the widest, DejaVu Sans) */
+  #stage.l3 .board{ grid-template-columns:minmax(380px,1.12fr) minmax(312px,.86fr) minmax(486px,1.5fr); column-gap:26px; }
+  #stage.l3 .stores{ margin-left:48px; }
+  #stage.l2 .board{ grid-template-columns:minmax(380px,1fr) minmax(438px,1.28fr); grid-template-rows:auto 1fr; }
+  #stage.l2 .col-act{ grid-column:1; grid-row:1; }
+  #stage.l2 .col-wh{ grid-column:1; grid-row:2; }
+  #stage.l2 .stores{ grid-column:2; grid-row:1 / span 2; }
+  #stage.lp .board{ grid-template-columns:minmax(380px,1.18fr) minmax(312px,1fr); column-gap:22px; }
+  #stage.lp .stores{ grid-column:1 / span 2; }
+  #stage.lp #flow-svg{ display:none; }
+  /* The shipping table is the tallest thing the decision card ever holds.
+     fitGame() measures the stage with a hidden copy of it in the card's
+     place, so the scale is the same at every step of the week and the board
+     never changes size under the players' eyes. */
+  .col-act{ display:grid; }
+  .col-act > *{ grid-area:1 / 1; min-width:0; }
+  .col-act > .action{ align-self:start; }
+  .action.sizer{ display:none; visibility:hidden; pointer-events:none; }
+  #stage.measuring .action.sizer{ display:block; }
 
   /* The three physical places share one look — tinted, connected by arrows —
      so they read as one supply chain, clearly apart from the white decision
      card which is the only thing the team actually acts on. */
   .panel{ background:var(--surface); border:2px solid var(--line-soft);
-          border-radius:var(--radius); padding:14px 16px; }
-  .panel + .panel{ margin-top:16px; }
+          border-radius:var(--radius); padding:10px 14px; }
+  .panel + .panel{ margin-top:11px; }
   .panel.phys{ background:var(--phys); border-color:var(--phys-line); }
   .panel.wh{ border-left:8px solid var(--ink-soft); }
   .panel.st{ border-left:8px solid var(--accent); position:relative; }
 
   .stores{ position:relative; }
   /* real arrows, drawn from the warehouse into each boutique across the gutter */
-  .board{ position:relative; }
-  #flow-svg{ position:absolute; inset:0; pointer-events:none; z-index:2; overflow:visible; }
-  @media (max-width:900px){ #flow-svg{ display:none !important; } }
+  /* always the size of the board: sized by an attribute it kept the width of
+     the arrangement before, and stuck out of a narrower one */
+  #flow-svg{ position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:2; overflow:visible; }
   .flowlabel{ font-size:11px; font-weight:800; text-transform:uppercase;
               letter-spacing:.08em; color:var(--ink-soft); margin:0 0 7px 2px; }
 
@@ -233,16 +272,18 @@
         border-radius:6px; padding:2px 8px; vertical-align:middle; }
   button:not(.btn-primary) .kbd{ background:var(--line-soft);
         border-color:var(--line); color:var(--ink-soft); }
-  .panel-head{ display:flex; align-items:center; gap:11px; margin-bottom:10px;
-               padding-bottom:8px; border-bottom:2px solid var(--line-soft); }
-  .panel-head svg.place{ flex:none; }
-  .panel-head h3{ font-size:19px; }
-  .panel-head .sub{ font-size:14px; color:var(--ink-soft); font-weight:600;
+  .panel-head{ display:flex; align-items:center; gap:11px; margin-bottom:6px;
+               padding-bottom:5px; border-bottom:2px solid var(--line-soft); }
+  .panel-head svg.place{ flex:none; width:26px; height:26px; }
+  .panel-head h3{ font-size:17px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .panel-head .sub{ font-size:14px; color:var(--ink-soft); font-weight:600; white-space:nowrap;
                     margin-left:auto; font-variant-numeric:tabular-nums; }
 
   /* one row per bag */
-  .brow{ display:grid; align-items:center; gap:8px; padding:5px 0;
+  .brow{ display:grid; align-items:center; gap:8px; padding:3px 0;
          border-bottom:1px solid var(--line-soft); }
+  /* a row keeps its height whether or not a "+n" stands under a counter */
+  .st .brow{ min-height:41px; }
   .brow:last-child{ border-bottom:0; }
   .wh .brow{ grid-template-columns:26px 1fr 88px; }
   .st .brow{ grid-template-columns:26px minmax(64px,1fr) 84px 52px 62px 62px; }
@@ -250,11 +291,11 @@
              overflow:hidden; text-overflow:ellipsis; }
   .bar{ height:9px; background:var(--line-soft); border-radius:5px; overflow:hidden; margin-top:3px; } /* stock bars only */
   .bar i{ display:block; height:100%; border-radius:5px; transition:width .35s ease; }
-  .qty{ font-size:21px; font-weight:800; font-variant-numeric:tabular-nums; text-align:right; }
+  .qty{ font-size:19px; line-height:1.15; font-weight:800; font-variant-numeric:tabular-nums; text-align:right; }
   .qty.zero{ color:#c0392b; }
   .cell{ text-align:right; font-variant-numeric:tabular-nums; }
-  .cell .v{ font-size:19px; font-weight:800; }
-  .cell .d{ font-size:12px; font-weight:700; color:var(--live); }
+  .cell .v{ font-size:17px; line-height:1.15; font-weight:800; }
+  .cell .d{ font-size:12px; line-height:1.15; font-weight:700; color:var(--live); }
   .cell.miss .v{ color:var(--warn); }
   .cell.miss .d{ color:var(--warn); }
   .cell .v.dim{ color:var(--line); }
@@ -266,12 +307,12 @@
   .colhead span{ text-align:right; }
   .colhead span:nth-child(-n+2){ text-align:left; }
 
-  .demandcell{ font-size:19px; font-weight:800; text-align:right;
+  .demandcell{ font-size:17px; line-height:1.15; font-weight:800; text-align:right;
                font-variant-numeric:tabular-nums; }
   .demandcell.hid{ color:var(--line); }
 
   /* ------------------------------------------------------------ action */
-  .action{ margin-bottom:16px; background:var(--surface); border:2px solid var(--live);
+  .action{ background:var(--surface); border:2px solid var(--live);
            border-radius:var(--radius); padding:14px 16px; }
   .action h3{ font-size:19px; margin-bottom:3px; }
   .action p{ margin:0 0 11px; color:var(--ink-soft); font-size:15px; line-height:1.35; }
@@ -308,10 +349,7 @@
   table.alloc input.clamped{ animation:clampflash .7s ease; }
 
   /* ----------------------------------------------------------- history */
-  details.hist{ margin-top:18px; background:var(--surface);
-                border:2px solid var(--line-soft); border-radius:var(--radius); padding:8px 16px; }
-  details.hist summary{ cursor:pointer; font-weight:700; padding:8px 0; }
-  .histwrap{ overflow-x:auto; }
+  /* opened from the header: the board itself never scrolls */
   table.h{ width:100%; border-collapse:collapse; font-size:14px; white-space:nowrap; }
   table.h th, table.h td{ padding:5px 9px; text-align:right;
                           border-bottom:1px solid var(--line-soft); font-variant-numeric:tabular-nums; }
@@ -324,54 +362,26 @@
   table.h tr.sku td:first-child{ padding-left:20px; font-weight:600; color:var(--ink); }
   table.h tr.sku td:first-child svg{ vertical-align:-2px; margin-right:5px; }
   table.h td.bad{ color:var(--warn); font-weight:800; }
-  .histwrap{ max-height:60vh; overflow:auto; }
+  .histwrap{ max-height:60vh; overflow:auto; margin-bottom:14px; }
   .histfilter{ display:flex; gap:8px; flex-wrap:wrap; margin:2px 0 12px; }
   .histfilter button[aria-pressed="true"]{ background:var(--accent); color:#fff;
                                            border-color:var(--accent); }
 
   /* ------------------------------------------------- decisions reminder */
-  .decisions{ display:flex; gap:8px; flex-wrap:wrap; padding:0 18px 10px;
-              max-width:1180px; margin:0 auto; }
+  .decisions{ flex:0 1 auto; display:flex; gap:8px; flex-wrap:wrap; padding:0 0 8px 18px; }
   .dchip{ font-size:13px; font-weight:700; background:var(--accent-soft); color:#0d3d5e;
           border:1px solid #bcd6e8; border-radius:999px; padding:4px 13px; }
   .dchip span{ font-weight:600; color:#4a6b83; }
   .dchip b{ font-variant-numeric:tabular-nums; }
 
-  /* On a 1280x720 projector the header's three stacked rows ate a third of
-     the screen and the boutiques fell below the fold. Below 780px of height
-     the steps and the two locked decisions share one row and the paddings
-     tighten — the same information, half the height. */
-  @media (max-height:780px){
-    header.topbar{ display:flex; flex-wrap:wrap; align-items:center;
-                   max-width:1180px; margin:0 auto; }
-    .bar-inner{ flex:1 1 100%; padding:6px 18px; }
-    .weekbox .n{ font-size:28px; }
-    .kpi .v{ font-size:19px; }
-    .bar-meta .t{ font-size:17px; }
-    .steps{ flex:1 1 460px; padding:0 8px 8px 18px; margin:0; }
-    .step{ padding:5px 11px; font-size:14px; }
-    .step .num{ width:22px; height:22px; font-size:13px; }
-    .decisions{ flex:0 1 auto; padding:0 18px 8px 0; margin:0; }
-    main{ padding-top:10px; }
-    /* and the same trim on the board itself, so the second boutique lands
-       above the fold rather than 46px below it */
-    .panel{ padding:10px 14px; }
-    .panel + .panel{ margin-top:11px; }
-    .panel-head{ margin-bottom:6px; padding-bottom:5px; }
-    .panel-head h3{ font-size:17px; }
-    .brow{ padding:3px 0; }
-    .qty{ font-size:19px; }
-    .cell .v, .demandcell{ font-size:17px; }
-    .action{ margin-bottom:11px; }
-  }
-
   /* --------------------------------------------------------- animation */
-  #fly-layer{ position:fixed; inset:0; pointer-events:none; z-index:45; }
-  .fly{ position:absolute; width:22px; height:22px; border-radius:6px;
-        margin:-11px 0 0 -11px; display:grid; place-items:center;
+  #fly-layer{ position:fixed; inset:0; pointer-events:none; z-index:45; overflow:hidden; }
+  .fly{ position:absolute; width:calc(22px * var(--ui, 1)); height:calc(22px * var(--ui, 1)); border-radius:6px;
+        margin:calc(-11px * var(--ui, 1)) 0 0 calc(-11px * var(--ui, 1)); display:grid; place-items:center;
         box-shadow:0 3px 10px rgba(10,20,30,.35); }
-  .fly svg{ width:15px; height:15px; }
-  .fly.cust{ width:13px; height:13px; border-radius:50%; margin:-6.5px 0 0 -6.5px;
+  .fly svg{ width:68%; height:68%; }
+  .fly.cust{ width:calc(13px * var(--ui, 1)); height:calc(13px * var(--ui, 1)); border-radius:50%;
+            margin:calc(-6.5px * var(--ui, 1)) 0 0 calc(-6.5px * var(--ui, 1));
             box-shadow:0 2px 6px rgba(10,20,30,.3); }
 
   /* the reveal / sell / miss feedback — the numbers must be seen changing */
@@ -380,7 +390,10 @@
   .demandcell.pop{ animation:pop .45s cubic-bezier(.2,.9,.3,1.5) both; }
   @keyframes bump{ 0%{ transform:scale(1) } 35%{ transform:scale(1.45); color:var(--live) }
                    100%{ transform:scale(1) } }
-  .cell .v.bump{ display:inline-block; animation:bump .55s ease both; }
+  /* grows from the right, where the figure stands - and changes nothing to
+     the height of its row: an inline-block here made every row that sold
+     5px taller, and the board changed size 0.7s after each sale */
+  .cell .v.bump{ transform-origin:100% 50%; animation:bump .55s ease both; }
   @keyframes flashmiss{ 0%,100%{ background:transparent } 35%{ background:#fbdfd3 } }
   .cell.miss.flash{ animation:flashmiss .9s ease both; border-radius:6px; }
   @keyframes glow{ 0%,100%{ box-shadow:0 0 0 0 rgba(15,107,69,0) }
@@ -392,9 +405,9 @@
   .step.skipped .num{ background:var(--line); color:#fff; }
 
   /* -------------------------------------------------------------- hints */
-  .hint{ position:fixed; z-index:60; max-width:330px; background:var(--ink);
+  .hint{ position:fixed; z-index:60; width:max-content; max-width:330px; background:var(--ink);
          color:#fff; border-radius:var(--radius); padding:16px 18px;
-         box-shadow:0 8px 28px rgba(0,0,0,.3); }
+         box-shadow:0 8px 28px rgba(0,0,0,.3); transform-origin:0 0; }
   .hint h4{ margin:0 0 6px; font-size:17px; }
   .hint p{ margin:0 0 14px; font-size:15px; line-height:1.4; color:#dfe5ea; }
   .hint button{ min-height:44px; padding:8px 18px; font-size:15px;
@@ -406,20 +419,6 @@
   .hint.rightof:after{ left:-7px; top:26px; }
   .hint.leftof:after{ right:-7px; top:26px; }
   .hint.clamped:after{ display:none; }
-  .hint.corner:after{ top:-7px; right:30px; }
-  /* the zoom bubble: the keys, then a drawing of the browser menu's Zoom row */
-  .hint .zoomkeys{ display:block; margin:12px 0 10px; font-size:15px; color:#fff; }
-  .hint kbd{ display:inline-block; min-width:26px; padding:2px 7px; border-radius:6px;
-             background:#2b333d; border:1px solid #5a6672; border-bottom-width:3px;
-             font:700 14px system-ui, sans-serif; color:#fff; text-align:center; }
-  .hint .zoommock{ display:flex; align-items:center; gap:6px; background:#fff; color:#12161b;
-                   border-radius:8px; padding:8px 10px; font-size:14px; }
-  .hint .zoommock .zl{ flex:1; }
-  .hint .zoommock .zb{ width:28px; height:28px; border-radius:50%; display:inline-flex;
-                       align-items:center; justify-content:center; background:#eef1f4; font-weight:800; }
-  .hint .zoommock .zv{ min-width:42px; text-align:center; font-weight:700; }
-  .hint .zoommock .zf{ margin-left:6px; color:#525c68; }
-  .hint .zoomcap{ display:block; font-size:12.5px; color:#b7c1cb; margin-top:6px; }
   .hint-mask{ position:fixed; inset:0; z-index:55; background:rgba(10,14,20,.42); }
   /* when a hint names something, cut a hole in the dimming over it — the
      huge spread shadow IS the dimming, so the mask stays transparent */
@@ -434,7 +433,7 @@
   /* placed against the decision column, with a light veil so the board behind
      it stays readable while the shipment is checked */
   .modal-back.beside{ display:block; padding:0; background:rgba(12,16,22,.18); }
-  .modal-back.beside .modal{ box-shadow:0 12px 40px rgba(8,16,26,.4); }
+  .modal-back.beside .modal{ box-shadow:0 12px 40px rgba(8,16,26,.4); padding:20px 22px; }
   .modal{ background:var(--surface); border-radius:var(--radius); max-width:660px;
           width:100%; padding:26px; max-height:92vh; overflow:auto; }
   .modal h2{ font-size:25px; margin-bottom:10px; }
@@ -704,6 +703,8 @@
 
 <!-- ========================================================== SCREEN: GAME -->
 <section id="screen-game" class="hidden">
+ <!-- everything a team plays with, laid out by fitGame() and scaled to the window -->
+ <div id="stage" class="l3">
   <header class="topbar">
     <div class="bar-inner">
       <div class="weekbox"><span class="n" id="hdr-week">1</span><span class="of" id="hdr-of">of 13</span></div>
@@ -714,7 +715,9 @@
       <div class="kpi"><div class="k">Sold</div><div class="v" id="hdr-sold">0</div></div>
       <div class="kpi"><div class="k">Missed</div><div class="v" id="hdr-missed" style="color:var(--warn)">0</div></div>
       <div class="kpi"><div class="k">Revenue</div><div class="v" id="hdr-rev">0 €</div></div>
+      <button id="btn-hist" class="btn-ghost" title="Every closed week, bag by bag">History</button>
       <button id="btn-export" class="btn-ghost">Export</button>
+      <button id="btn-full" class="btn-ghost" title="Full screen: a bigger board" aria-label="Full screen">⤢</button>
       <button id="btn-help" class="btn-ghost" title="Replay the guide">?</button>
     </div>
     <div class="steps" id="steps"></div>
@@ -725,10 +728,13 @@
   <main class="wrap">
     <div class="board">
       <svg id="flow-svg" aria-hidden="true"></svg>
-      <!-- left column: what you have to decide, sitting on top of the
-           warehouse it applies to, so the two are always on screen together -->
-      <div>
+      <!-- what you have to decide, then the warehouse it applies to: side by
+           side on a wide window, one above the other on a squarer one -->
+      <div class="col-act">
         <div class="action" id="action-panel"></div>
+        <div class="action sizer" id="action-sizer" aria-hidden="true"></div>
+      </div>
+      <div class="col-wh">
         <p class="flowlabel">Physical stock</p>
         <div class="panel wh phys" id="panel-wh">
           <div class="panel-head">
@@ -758,13 +764,8 @@
         </div>
       </div>
     </div>
-
-    <details class="hist" id="hist">
-      <summary>Week-by-week history</summary>
-      <div class="histfilter" id="hist-filter"></div>
-      <div class="histwrap"><table class="h" id="hist-table"></table></div>
-    </details>
   </main>
+ </div>
 </section>
 
 <!-- =========================================================== SCREEN: END -->
@@ -1141,6 +1142,10 @@ function showScreen(which){
   /* the detail dot belongs to the P&L page only: during the debrief the room
      looks at everyone's results first, and a team opens its own afterwards */
   el('info-dot').classList.toggle('hidden', which !== 'end');
+  /* the game screen is a stage fitted to the window: the page behind it must
+     not scroll, the other screens are ordinary pages that do */
+  document.documentElement.classList.toggle('game-on', which === 'game');
+  if(which === 'game') window.scrollTo(0, 0);
 }
 
 function bagIcon(i, size){
@@ -1180,9 +1185,209 @@ function renderGame(){
   renderWarehouse();
   renderStore('A');
   renderStore('B');
-  renderAction();
+  renderActionBody();
   renderHistory();
-  requestAnimationFrame(drawFlowArrows);
+  fitGame();
+}
+
+/* =========================================================================
+   5a. THE BOARD FITS THE WINDOW
+   =========================================================================
+   The decision, the warehouse and both boutiques are on screen together, at
+   every step, whatever the window: its size, the definition of the screen,
+   the zoom of the browser (a zoom changes nothing but the size of the window
+   counted in the page's own pixels). The game screen is a stage: laid out at
+   a width W, in one of three arrangements, then scaled to the window. For
+   each arrangement fitGame() looks for the width that gives the largest
+   scale - a wider stage is shorter, so the best one has the proportions of
+   the window - and keeps the arrangement that is drawn largest.
+   The stage is measured with the tallest thing the decision card ever holds
+   (the shipping table) in its place, so the scale does not change from one
+   step of the week to the next. Then what must be seen is measured where it
+   really is on screen, and the scale is reduced if any of it is outside:
+   the guarantee rests on that measure, not on the arithmetic before it. */
+const FIT = { s:1, layout:'', W:0, w:0, H:0, vw:0, vh:0 };
+const LAYOUTS = [
+  /* min: the columns' least widths (see the style sheet) + gaps + margins */
+  { cls:'l3', min:1294, max:1520 },   /* decision | warehouse | boutiques        */
+  { cls:'l2', min:956,  max:1200 },   /* decision over the warehouse | boutiques */
+  { cls:'lp', min:778,  max:956 }     /* decision | warehouse, boutiques below   */
+];
+
+function gameOn(){
+  const g = el('screen-game');
+  return !!g && !g.classList.contains('hidden');
+}
+/* the window, as the game screen fills it */
+function viewSize(){
+  const g = el('screen-game');
+  if(g && !g.classList.contains('hidden') && g.clientWidth && g.clientHeight)
+    return { w:g.clientWidth, h:g.clientHeight };
+  return { w:window.innerWidth, h:window.innerHeight };
+}
+
+/* The hidden copy of the shipping step that the stage is measured with: the
+   same markup as the real one, with the longest wording its lines take in
+   play (the button's two error labels cannot be reached: the cells refuse
+   what the warehouse or the week's shipping cannot cover - and if one ever
+   showed, the measure at the end of fitGame would make room for it). */
+function buildSizer(){
+  const z = el('action-sizer');
+  if(!z || z.firstChild) return;
+  let rows = '';
+  BAGS.forEach(function(b, i){
+    rows += '<tr><td class="nm"><span>' + bagIcon(i, 18) + b.name + '</span></td>'
+          + '<td class="avail">000</td>'
+          + '<td><input type="number" tabindex="-1" disabled value="0"></td>'
+          + '<td><input type="number" tabindex="-1" disabled value="0"></td></tr>';
+  });
+  z.innerHTML = '<span class="tagline">Your decision</span>'
+    + '<h3>Week ' + WEEKS + ' — ship from the warehouse</h3>'
+    + '<p>Decide what leaves the central warehouse. It arrives at the boutiques next week, ready to sell.</p>'
+    + '<table class="alloc"><thead><tr><th>Bag</th><th>Warehouse</th><th>→ ' + SN('A')
+    + '</th><th>→ ' + SN('B') + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<div class="shipcap"><div class="caprow"><span><b>Maximum shipping of ' + SHIP_CAP
+    + ' reached</b> — nothing more can leave this week</span><span class="capn">' + SHIP_CAP + ' / '
+    + SHIP_CAP + '</span></div><div class="captrack"><i></i></div></div>'
+    + '<button class="btn-primary btn-xl" tabindex="-1" disabled style="width:100%"><span>'
+    + 'Confirm shipment</span><span class="kbd">↵ Enter</span></button>'
+    + '<button class="btn-ghost" tabindex="-1" disabled style="margin-top:8px">Ship nothing this week</button>';
+}
+
+/* what a team must have in sight at every step */
+function mustSee(){
+  const list = [document.querySelector('header.topbar'), el('action-panel'),
+                el('panel-wh'), el('panel-A'), el('panel-B')];
+  document.querySelectorAll('#action-panel button, #action-panel input, header.topbar button')
+    .forEach(function(e){ list.push(e); });
+  return list;
+}
+
+let fitQueued = false;
+function queueFit(){
+  if(fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(function(){ fitQueued = false; fitGame(); });
+}
+
+function fitGame(){
+  if(!gameOn()) return;
+  const scr = el('screen-game'), stage = el('stage'), svg = el('flow-svg');
+  const vw = scr.clientWidth, vh = scr.clientHeight;
+  if(!vw || !vh) return;
+  buildSizer();
+
+  /* whatever the online page docks at the bottom of the window (the
+     connection banner, the fast forward) keeps its strip: the board is
+     fitted above it rather than under it */
+  let dock = 0;
+  document.querySelectorAll('[data-dock]').forEach(function(e){
+    const r = e.getBoundingClientRect();
+    if(r.width && r.height) dock = Math.max(dock, vh - r.top + 6);
+  });
+  const aw = vw, ah = Math.max(vh * 0.6, vh - dock);
+
+  svg.innerHTML = '';                       /* arrows are redrawn once the board is placed */
+  const measure = function(L, W){
+    stage.className = L.cls + ' measuring';
+    stage.style.width = W + 'px';
+    /* scrollWidth: what a column could not hold counts as width needed */
+    const w = Math.max(W, stage.scrollWidth), h = stage.scrollHeight;
+    return { L:L, W:W, w:w, h:h, s:Math.min(aw / w, ah / h) };
+  };
+
+  let best = null;
+  /* same window, same content as last time: same arrangement, same scale */
+  const cur = LAYOUTS.find(function(L){ return L.cls === FIT.layout; });
+  if(cur && FIT.W && FIT.vw === aw && FIT.vh === ah){
+    const m = measure(cur, FIT.W);
+    if(m.h === FIT.H && m.w === FIT.w) best = m;
+  }
+  if(!best){
+    LAYOUTS.forEach(function(L){
+      if(best && aw / L.min <= best.s * 1.03) return;      /* cannot be drawn larger than what we have */
+      let pick = measure(L, L.max);
+      if(aw / pick.w < ah / pick.h){                       /* too wide for the window at full width */
+        const lo = measure(L, L.min);
+        if(aw / lo.w <= ah / lo.h) pick = lo;              /* even at its narrowest the width decides */
+        else{
+          /* in between, the scale peaks where width and height bind together */
+          if(lo.s >= pick.s) pick = lo;
+          let a = L.min, b = L.max;
+          for(let i = 0; i < 7 && b - a > 4; i++){
+            const mid = Math.round((a + b) / 2);
+            const m = measure(L, mid);
+            if(m.s > pick.s || (m.s === pick.s && m.W > pick.W)) pick = m;
+            if(aw / m.w >= ah / m.h) a = mid; else b = mid;
+          }
+        }
+      }
+      /* an arrangement further down the list has to be clearly larger to be
+         preferred: the window being dragged must not flip between two */
+      if(!best || pick.s > best.s * 1.03) best = pick;
+    });
+  }
+
+  stage.className = best.L.cls;
+  stage.style.width = best.W + 'px';
+  let s = Math.floor(best.s * 10000) / 10000;
+  let tx = Math.max(0, (aw - best.w * s) / 2);
+  const place = function(){
+    stage.style.transform = 'translate(' + tx.toFixed(2) + 'px,0) scale(' + s + ')';
+  };
+  place();
+
+  /* the measure that counts: is everything that must be seen really inside? */
+  let fixes = 0;
+  for(let i = 0; i < 4; i++){
+    const u = unionRect(mustSee());
+    if(!u) break;
+    const span = u.right - u.left;
+    if(u.bottom > ah + 0.5 || span > aw + 0.5){
+      s = Math.floor(s * Math.min(ah / u.bottom, aw / span, 1) * 0.998 * 10000) / 10000;
+      tx = Math.max(0, (aw - best.w * s) / 2);
+      place(); fixes++;
+      continue;
+    }
+    if(u.left < -0.5){ tx += -u.left; place(); fixes++; continue; }
+    if(u.right > aw + 0.5){ tx -= u.right - aw; place(); fixes++; continue; }
+    break;
+  }
+
+  FIT.s = s; FIT.layout = best.L.cls; FIT.W = best.W; FIT.w = best.w; FIT.H = best.h;
+  FIT.vw = aw; FIT.vh = ah;
+  stage.dataset.scale = s.toFixed(4);
+  stage.dataset.layout = best.L.cls;
+  stage.dataset.w = best.W;
+  stage.dataset.fixes = fixes;
+  const bar = document.querySelector('header.topbar').getBoundingClientRect();
+  scr.style.setProperty('--hdr', bar.bottom.toFixed(2) + 'px');
+  scr.style.setProperty('--hdrline', Math.max(1, 2 * s).toFixed(2) + 'px');
+  document.documentElement.style.setProperty('--ui', s);
+
+  drawFlowArrows();
+  fitModal();
+  if(hintLayout) hintLayout();
+}
+
+/* Full screen: the one thing that makes the board bigger on a small screen. */
+function fullscreenReady(){
+  const d = document.documentElement;
+  return !!(d.requestFullscreen || d.webkitRequestFullscreen)
+      && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+}
+function fullscreenOn(){
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function toggleFullscreen(){
+  const d = document.documentElement, no = function(){ toast('Full screen is not available here'); };
+  try{
+    if(fullscreenOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else{
+      const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+      if(p && p.catch) p.catch(no);
+    }
+  }catch(err){ no(); }
 }
 
 function renderSteps(){
@@ -1266,7 +1471,13 @@ function renderStore(s){
 }
 
 /* ---------------------------------------------------- the action panel  */
+/* On its own (the online clock redraws it when a week opens) or as the last
+   piece of renderGame: whatever it now holds, the board is fitted again. */
 function renderAction(){
+  renderActionBody();
+  fitGame();
+}
+function renderActionBody(){
   const host = el('action-panel');
   host.textContent = '';
   const tag = document.createElement('span');
@@ -1433,18 +1644,10 @@ function confirmShipment(){
   }, { beside:true });
 }
 
-/* The flow is the point of the animation, so make sure the warehouse and
-   both boutiques are actually on screen before anything flies between them. */
+/* The flow is the point of the animation. The warehouse and both boutiques
+   are always on screen (fitGame), so it only waits for the board just drawn
+   to be laid out before anything flies across it. */
 function showFlow(fn){
-  const board = document.querySelector('.board');
-  if(board){
-    const r = board.getBoundingClientRect();
-    /* Nudge only when the board really is out of view. Scrolling on every
-       action pulled the decision panel off the top of the screen and made
-       the page feel like it was drifting downwards on its own. */
-    const hidden = (r.bottom < 120) || (r.top > window.innerHeight - 160);
-    if(hidden) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 140), behavior:'auto' });
-  }
   requestAnimationFrame(function(){ requestAnimationFrame(fn); });
 }
 
@@ -1594,8 +1797,30 @@ function allocValid(){ return refreshAlloc(); }
    is more than the room can read. */
 let histFilter = 'both';                       /* 'both' | 'A' | 'B' */
 
+/* The history is a pop-up opened from the header: on the board it would be
+   the one thing that needs scrolling to. Drawn only while it is open. */
+function openHistory(){
+  if(!state || !state.setup) return;
+  openModal(function(box){
+    box.classList.add('wide');
+    const h = document.createElement('h2'); h.textContent = 'Week-by-week history'; box.appendChild(h);
+    const f = document.createElement('div'); f.className = 'histfilter'; f.id = 'hist-filter'; box.appendChild(f);
+    const w = document.createElement('div'); w.className = 'histwrap';
+    w.innerHTML = '<table class="h" id="hist-table"></table>';
+    box.appendChild(w);
+    const c = document.createElement('button');
+    c.className = 'btn-primary'; c.id = 'btn-hist-close'; c.textContent = 'Close';
+    c.setAttribute('data-default', '1');
+    c.addEventListener('click', closeModal);
+    box.appendChild(c);
+  }, { scroller:'.histwrap' });
+  renderHistory();
+  fitModal();
+}
+
 function renderHistory(){
   const t = el('hist-table');
+  if(!t) return;                                  /* the pop-up is closed */
   t.textContent = '';
   renderHistFilter();
   if(!state.log.length){
@@ -1660,7 +1885,7 @@ function renderHistFilter(){
     b.className = 'btn-ghost';
     b.textContent = o[1];
     b.setAttribute('aria-pressed', String(histFilter === o[0]));
-    b.addEventListener('click', function(){ histFilter = o[0]; renderHistory(); });
+    b.addEventListener('click', function(){ histFilter = o[0]; renderHistory(); fitModal(); });
     host.appendChild(b);
   });
 }
@@ -1673,14 +1898,23 @@ function drawFlowArrows(){
   const svg = el('flow-svg');
   const wh = el('panel-wh'), A = el('panel-A'), B = el('panel-B');
   if(!board || !svg || !wh || !A || !B) return;
-  if(window.innerWidth <= 900){ svg.innerHTML = ''; return; }
+  /* upright arrangement: the boutiques are under the warehouse, no gutter */
+  if(el('stage').classList.contains('lp')){ svg.innerHTML = ''; return; }
 
-  const br = board.getBoundingClientRect();
+  /* The stage is scaled: what the browser measures is the board as drawn on
+     screen, the arrows are drawn in the board's own, unscaled, pixels. */
+  const k = FIT.s || 1;
+  const b0 = board.getBoundingClientRect();
+  const local = function(e){
+    const r = e.getBoundingClientRect();
+    return { left:(r.left - b0.left) / k, right:(r.right - b0.left) / k,
+             top:(r.top - b0.top) / k, bottom:(r.bottom - b0.top) / k,
+             width:r.width / k, height:r.height / k };
+  };
+  const br = { left:0, top:0, width:b0.width / k, height:b0.height / k };
   svg.setAttribute('viewBox', '0 0 ' + br.width + ' ' + br.height);
-  svg.setAttribute('width', br.width);
-  svg.setAttribute('height', br.height);
 
-  const wr = wh.getBoundingClientRect();
+  const wr = local(wh);
   const x1 = wr.right - br.left;
   const y1 = wr.top - br.top + Math.min(wr.height * 0.45, 90);
 
@@ -1689,7 +1923,7 @@ function drawFlowArrows(){
         + '<path d="M0,1 L9,5 L0,9 z" fill="#12557f"/></marker></defs>';
 
   [A, B].forEach(function(st){
-    const sr = st.getBoundingClientRect();
+    const sr = local(st);
     const x2 = sr.left - br.left - 9;
     const y2 = sr.top - br.top + Math.min(sr.height * 0.5, 70);
     const mx = x1 + (x2 - x1) * 0.55;
@@ -1700,7 +1934,7 @@ function drawFlowArrows(){
 
   /* the outbound leg: shelves to customers */
   [A, B].forEach(function(st){
-    const sr = st.getBoundingClientRect();
+    const sr = local(st);
     const x = sr.right - br.left;
     const y = sr.top - br.top + Math.min(sr.height * 0.5, 70);
     d += '<path d="M' + (x + 4) + ',' + y + ' L' + (x + 30) + ',' + y + '" fill="none"'
@@ -1725,13 +1959,14 @@ function fly(fromEl, toEl, opts){
   const n = Math.min(opts.count, 8);
   const layer = el('fly-layer');
   const dur = opts.duration || 850;
+  const k = FIT.s || 1;                 /* the pieces are as big as the board is drawn */
 
   for(let i = 0; i < n; i++){
     const d = document.createElement('div');
     d.className = 'fly' + (opts.customer ? ' cust' : '');
     d.style.background = opts.color;
     /* small spread so a batch does not overlap into a single blob */
-    const jx = (i % 3 - 1) * 7, jy = (Math.floor(i / 3) % 2 - 0.5) * 9;
+    const jx = (i % 3 - 1) * 7 * k, jy = (Math.floor(i / 3) % 2 - 0.5) * 9 * k;
     d.style.left = (a.left + a.width * 0.55 + jx) + 'px';
     d.style.top  = (a.top + a.height / 2 + jy) + 'px';
     if(opts.shape !== undefined){
@@ -1745,7 +1980,7 @@ function fly(fromEl, toEl, opts){
 
     /* Land in a small cloud rather than stacked on one point, and clear of
        the figure itself — the number underneath has to stay readable. */
-    const lx = (i % 3 - 1) * 13 - 4, ly = (Math.floor(i / 3) % 2 - 0.5) * 15;
+    const lx = ((i % 3 - 1) * 13 - 4) * k, ly = (Math.floor(i / 3) % 2 - 0.5) * 15 * k;
     const dx = (b.left + b.width * 0.5 + lx) - (a.left + a.width * 0.55 + jx);
     const dy = (b.top + b.height / 2 + ly) - (a.top + a.height / 2 + jy);
 
@@ -1777,7 +2012,7 @@ function animateDemand(){
       const panel = el('panel-' + s).getBoundingClientRect();
       const r = cell.getBoundingClientRect();
       const ghost = { getBoundingClientRect:function(){
-        return { left:panel.right + 30, top:r.top, width:12, height:r.height };
+        return { left:panel.right + 30 * (FIT.s || 1), top:r.top, width:12, height:r.height };
       } };
       fly(ghost, cell, { color:'#3b4652', count:d, customer:true, duration:700 });
     });
@@ -1831,19 +2066,17 @@ function animateArrivals(recv){
    7. GUIDED HINTS — fade in over the first three weeks, one per new step
    ========================================================================= */
 const HINTS = [
-  /* before anything: the board is wide, and on a laptop at 100% the warehouse,
-     both boutiques and the action panel do not fit on one screen. Zooming the
-     browser out is the one-keystroke fix, so the first bubble shows how. */
-  { id:'zoom', week:1, step:'reveal', anchor:function(){ return document.querySelector('header.topbar'); },
-    place:'corner',
-    title:'Before you start — see the whole board',
-    text:'Zoom the browser out until the warehouse, Paris, Tokyo and the buttons all fit on one screen '
-       + '(80% or 67% usually does it).'
-       + '<span class="zoomkeys"><kbd>Ctrl</kbd> + <kbd>−</kbd> &nbsp;·&nbsp; Mac: <kbd>⌘</kbd> + <kbd>−</kbd></span>'
-       + '<span class="zoommock" aria-label="Example: the Zoom line of the Chrome or Edge menu">'
-       + '<span class="zl">Zoom</span><span class="zb">−</span><span class="zv">80%</span>'
-       + '<span class="zb">+</span><span class="zf">⤢</span></span>'
-       + '<span class="zoomcap">↑ Or in Chrome / Edge: the ⋮ or ⋯ menu, just above, top right of the window › Zoom</span>' },
+  /* The board fits the window by itself (fitGame). On a small screen that
+     makes it small: the one thing a team can do about it is give the page the
+     whole screen, so the tour starts by showing the button - only where the
+     board is drawn clearly below its natural size, and only where the browser
+     can do it. */
+  { id:'full', week:1, step:'reveal', anchor:function(){ return el('btn-full'); }, place:'below',
+    spot:function(){ return [el('btn-full')]; },
+    when:function(){ return FIT.s < 0.9 && fullscreenReady() && !fullscreenOn(); },
+    title:'A bigger board',
+    text:'Everything you play with is always on screen, whatever the size of this window. '
+       + 'On a small screen, this button gives the game the whole screen: everything gets bigger.' },
   /* then, who is who — the three places the stock lives */
   { id:'intro-wh', week:1, step:'reveal', anchor:function(){ return el('panel-wh'); }, place:'rightof',
     spot:function(){ return [el('panel-wh')]; },
@@ -1889,8 +2122,8 @@ const HINTS = [
     spot:function(){ return [el('panel-wh')]; },
     title:'Your stock not yet allocated',
     text:'Everything still here is uncommitted.' },
-  { id:'hist',    week:3, step:'confirm',  anchor:function(){ return el('hist'); },
-    spot:function(){ return [el('hist')]; }, place:'above',
+  { id:'hist',    week:3, step:'confirm',  anchor:function(){ return el('btn-hist'); },
+    spot:function(){ return [el('btn-hist')]; }, place:'below',
     title:'The full history',
     text:'Every closed week is recorded here, and the Export button gives you the complete week-by-week data for the debrief.' }
 ];
@@ -1899,6 +2132,7 @@ let hintOpen = false;
 let hintPending = false;      /* a hint is queued but not yet on screen */
 let replayQueue = null;       /* "?" walks every bubble for the current step */
 let closeOpenHint = null;     /* tears down whichever hint is currently up   */
+let hintLayout = null;        /* places the hint on screen again (the board moved) */
 
 /* Smallest rectangle containing all of the given elements. */
 function unionRect(list){
@@ -1915,9 +2149,10 @@ function unionRect(list){
 
 /* Put the bubble on a side of the highlighted area where it fits without
    covering it. Only if no side fits does it clamp into the viewport. */
-function placeBubble(box, avoid, prefer){
-  const bw = box.offsetWidth, bh = box.offsetHeight, M = 14;
-  const vw = window.innerWidth, vh = window.innerHeight;
+function placeBubble(box, avoid, prefer, k){
+  /* the bubble is scaled (k): its size on screen is its own size times k */
+  const bw = box.offsetWidth * (k || 1), bh = box.offsetHeight * (k || 1), M = 14;
+  const v = viewSize(), vw = v.w, vh = v.h;
   const clampX = function(x){ return Math.min(Math.max(M, x), vw - bw - M); };
   const clampY = function(y){ return Math.min(Math.max(M, y), vh - bh - M); };
   const cand = {
@@ -1926,10 +2161,6 @@ function placeBubble(box, avoid, prefer){
     rightof: { left:avoid.right + M,         top:clampY(avoid.top),  side:'rightof'},
     leftof:  { left:avoid.left - bw - M,     top:clampY(avoid.top),  side:'leftof' }
   };
-  /* 'corner' is not relative to anything on the page: it sits in the top
-     right of the window, right under where Chrome and Edge keep their menu
-     and zoom button, with the arrow pointing up at it. */
-  if(prefer === 'corner') return { left:Math.max(M, vw - bw - M), top:M, side:'corner' };
   const order = [prefer, 'below', 'rightof', 'above', 'leftof'].filter(Boolean);
   for(let i = 0; i < order.length; i++){
     const c = cand[order[i]];
@@ -1942,6 +2173,12 @@ function placeBubble(box, avoid, prefer){
 function maybeHint(){
   if(hintOpen || hintPending || !state || state.finished) return;
   if(launchOpen || maybeLaunch()) return;          /* the two decisions, before the tour */
+  /* a tip that does not apply here (the full-screen one on a large window)
+     is out of the tour at once, rather than taking a bubble's turn */
+  HINTS.forEach(function(x){
+    if(x.when && !state.hintsSeen[x.id] && x.week === state.week && x.step === state.step && !x.when())
+      state.hintsSeen[x.id] = true;
+  });
   const h = HINTS.find(function(x){
     return !state.hintsSeen[x.id] && x.week === state.week && x.step === state.step;
   });
@@ -1963,7 +2200,19 @@ function maybeHint(){
 function showHint(h){
   if(closeOpenHint) closeOpenHint(true);      /* belt and braces: only ever one */
   const anchor = h.anchor();
-  if(!anchor){ state.hintsSeen[h.id] = true; save(); return; }
+  /* nothing to point at, or a tip that does not apply here: it counts as
+     seen and the tour goes on with the next bubble */
+  if(!anchor || (h.when && !h.when())){
+    state.hintsSeen[h.id] = true; save();
+    if(replayQueue){
+      const nxt = replayQueue.shift();
+      if(!replayQueue.length) replayQueue = null;
+      if(nxt) showHint(nxt);
+      return;
+    }
+    maybeHint();
+    return;
+  }
   hintOpen = true;
 
   const mask = document.createElement('div');
@@ -2013,22 +2262,20 @@ function showHint(h){
       }
     }
 
+    /* The bubble is drawn at the scale of the board (never much smaller: it
+       is read once, and has to be readable) and never larger than the
+       window, so its button is always in reach. */
+    const v = viewSize();
+    const k = Math.min(Math.max(FIT.s || 1, 0.8),
+                       (v.w - 28) / box.offsetWidth, (v.h - 28) / box.offsetHeight);
+    box.style.transform = 'scale(' + k + ')';
     box.classList.remove('below', 'above', 'rightof', 'leftof', 'clamped');
-    const pos = placeBubble(box, avoid, h.place);
+    const pos = placeBubble(box, avoid, h.place, k);
     box.style.left = pos.left + 'px';
     box.style.top  = pos.top + 'px';
     box.classList.add(pos.side);
   };
-
-  /* Bring the subject into view before pointing at it — a spotlight on
-     something below the fold helps nobody. Done once, before the listeners
-     are attached, so it cannot feed back into itself. */
-  const target = (h.spot && unionRect(h.spot())) || anchor.getBoundingClientRect();
-  if(target && (target.top < 80 || target.bottom > window.innerHeight - 20)){
-    const bar = document.querySelector('header.topbar');
-    const barH = bar ? bar.getBoundingClientRect().height : 0;
-    window.scrollTo({ top:Math.max(0, window.scrollY + target.top - barH - 24), behavior:'auto' });
-  }
+  hintLayout = layout;                 /* fitGame() calls it when the board moves */
   layout();
 
   /* A resize event fires before the page has finished reflowing — when a
@@ -2058,6 +2305,7 @@ function showHint(h){
     if(hole) hole.remove();
     hintOpen = false;
     closeOpenHint = null;
+    hintLayout = null;
     if(silent === true) return;      /* being replaced, don't chain */
     /* A replay walks every bubble for this step, whatever week they were
        written for. Without it, "?" after week 3 showed "1 of 3" and stopped,
@@ -2780,32 +3028,86 @@ function openModal(build, opts){
     if(e.target === back && performance.now() - born > 400) closeModal(); });
   el('modal-root').appendChild(back);
 
-  /* "beside" keeps the board readable: the panel sits over the decision
-     column instead of the middle of the screen, so the warehouse and both
-     boutiques stay visible while the shipment is being checked. */
-  if(opts && opts.beside){
-    const ref = el('action-panel'), stores = document.querySelector('.stores');
-    if(ref && stores){
-      const r = ref.getBoundingClientRect(), sr = stores.getBoundingClientRect();
-      const room = sr.left - r.left - 14;
-      /* never let it slide under the sticky header — that looked like the
-         panel had jumped somewhere unrelated to the table it belongs to */
-      const bar = document.querySelector('header.topbar');
-      const floor = bar ? bar.getBoundingClientRect().bottom + 10 : 12;
-      if(room >= 330){
-        back.classList.add('beside');
-        const top = Math.max(floor, Math.min(r.top, window.innerHeight - 260));
-        box.style.position = 'fixed';
-        box.style.left  = Math.max(12, r.left) + 'px';
-        box.style.top   = top + 'px';
-        box.style.width = Math.min(520, room) + 'px';
-        box.style.maxHeight = (window.innerHeight - top - 20) + 'px';
-      }
-    }
-  }
+  back._opts = opts || {};
+  fitModal();
   const f = box.querySelector('[data-default]') || box.querySelector('button, textarea');
   if(f) f.focus();
   modalAfter = (opts && opts.onClose) || null;
+}
+/* On the game screen a pop-up is drawn at the scale of the board, and never
+   larger than the window: its buttons are part of the decision, and must be
+   in sight like the rest (a pop-up taller than the window used to scroll
+   inside itself, its button below the fold). On the other screens - ordinary
+   pages that scroll - pop-ups stay as the style sheet makes them.
+     beside    over the decision column instead of the middle of the screen,
+               so the warehouse and both boutiques stay visible while the
+               shipment is checked
+     scroller  a part of the pop-up that scrolls when it is long (the history
+               table): it takes the height that is left, the rest stays put */
+function fitModal(){
+  const back = el('modal-root').firstChild;
+  if(!back) return;
+  const box = back.querySelector('.modal');
+  if(!box) return;
+  const o = back._opts || {};
+  const sc = o.scroller ? box.querySelector(o.scroller) : null;
+  ['position', 'left', 'top', 'width', 'maxWidth', 'maxHeight', 'transform', 'transformOrigin', 'flex']
+    .forEach(function(k){ box.style[k] = ''; });
+  if(sc) sc.style.maxHeight = '';
+  back.classList.remove('beside');
+  if(!gameOn()) return;
+
+  const v = viewSize(), M = 12, s = FIT.s || 1;
+  const maxW = parseFloat(getComputedStyle(box).maxWidth) || 660;
+  box.style.maxWidth = 'none'; box.style.maxHeight = 'none'; box.style.flex = 'none';
+  /* the height the pop-up takes at a given width, the scrolling part held
+     to what the window leaves it at scale k */
+  const tall = function(w, k){
+    box.style.width = w + 'px';
+    if(sc){
+      sc.style.maxHeight = 'none';
+      const rest = box.offsetHeight - sc.offsetHeight;
+      sc.style.maxHeight = Math.max(90, Math.floor((v.h - 2 * M) / k - rest)) + 'px';
+    }
+    return box.offsetHeight;
+  };
+
+  if(o.beside){
+    const ref = el('action-panel'), stage = el('stage');
+    const next = stage.classList.contains('l2') ? document.querySelector('.stores') : el('panel-wh');
+    if(ref && next){
+      const r = ref.getBoundingClientRect(), nr = next.getBoundingClientRect();
+      const w = Math.min(520, (nr.left - r.left) / s - 14);
+      if(w >= 300){
+        const h = tall(w, s);
+        if(h * s <= v.h - 2 * M){
+          /* level with the decision card, under the header when there is room */
+          const bar = document.querySelector('header.topbar');
+          const floor = bar ? bar.getBoundingClientRect().bottom + 10 * s : M;
+          let top = Math.max(floor, r.top);
+          if(top + h * s > v.h - M) top = Math.max(M, v.h - M - h * s);
+          back.classList.add('beside');
+          box.style.position = 'fixed';
+          box.style.transformOrigin = '0 0';
+          box.style.left = Math.max(M, r.left) + 'px';
+          box.style.top  = top + 'px';
+          box.style.transform = 'scale(' + s + ')';
+          return;
+        }
+      }
+    }
+  }
+
+  /* in the middle of the window: as large as the board, natural size at
+     least, and shrunk until all of it is inside the window */
+  let k = Math.max(s, 1);
+  for(let i = 0; i < 6; i++){
+    const w = Math.min(maxW, (v.w - 2 * M) / k);
+    const h = tall(w, k);
+    if(h * k <= v.h - 2 * M + 0.5) break;
+    k = (v.h - 2 * M) / h * 0.997;
+  }
+  box.style.transform = 'scale(' + k + ')';
 }
 function askConfirm(o){
   openModal(function(box){
@@ -3084,6 +3386,13 @@ function init(){
     if(c && state && state.setup) showLaunch(c.getAttribute('data-pop'), false);
   });
   el('btn-export').addEventListener('click', openExport);
+  el('btn-hist').addEventListener('click', openHistory);
+  el('btn-full').addEventListener('click', toggleFullscreen);
+  if(!fullscreenReady()) el('btn-full').classList.add('hidden');
+  /* the board follows the window (a zoom, a rotation and full screen are all
+     a change of size) and anything that changes the height of the stage */
+  window.addEventListener('resize', fitGame);
+  if(window.ResizeObserver) new ResizeObserver(queueFit).observe(el('stage'));
   el('btn-help').addEventListener('click', function(){
     /* replay every bubble written for the step in front of you, in order */
     if(!state || state.finished) return;
@@ -3111,8 +3420,6 @@ function init(){
      setup screen, or the current step of the week (including the shipping
      table, so figures can be typed and committed without reaching for the
      mouse). */
-  window.addEventListener('resize', function(){ if(state && state.setup) drawFlowArrows(); });
-
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){ closeModal(); return; }
     if(e.key !== 'Enter' || e.shiftKey) return;
