@@ -172,6 +172,54 @@ const phoneOff = [];
   if(url !== 'https://sold-out-exp.web.app/fast') phoneOff.push('the code on the big screen points at ' + url + ', not at the short address of the phone page');
 }
 
+/* THE SEASON IN AN E-MAIL. The game writes a season as a short code
+   (seasonCode) and the debrief works the table out of it (readCodes): two
+   halves of one format, in two files. Seasons played here by the game's own
+   functions, at random and stopped anywhere, go through both with what mail
+   programs do to a text in between, and must come back as the very table the
+   game exports. */
+const mailOff = [];
+let mailed = 0;
+{
+  const whole = function(src, name){           /* a declaration as it is written, comments and line ends kept */
+    const at = src.search(new RegExp('^(?:function|const) ' + name + '\\b', 'm'));
+    if(at < 0) throw new Error('no ' + name);
+    const nxt = src.slice(at + 1).search(/^(?:function |const |let |var |\/\*|[A-Z]+\.)/m);
+    return src.slice(at, nxt < 0 ? src.length : at + 1 + nxt);
+  };
+  try{
+    const G = new Function(['WEEKS', 'FORECAST_PER_BAG', 'ECON', 'STORES', 'SN', 'BAGS', 'FORECAST_TOTAL', 'DEMAND', 'demandOf', 'zeros',
+        'producedPerBag', 'splitStock', 'newState', 'beginWeek', 'doSell', 'doShip', 'closeWeek', 'buildTable', 'toTSV',
+        'B62', 'hexOf', 'sealOf', 'seasonCode'].map(function(n){ return whole(game, n); }).join('\n')
+      + '\nECON.fixed = Math.ceil(ECON.fixedPct * FORECAST_TOTAL * ECON.price / 10000) * 10000;'
+      + '\nlet state = null; const save = function(){}, showScreen = save, renderEnd = save, renderGame = save, animateArrivals = save, maybeHint = save;'
+      + '\nreturn { play:function(team, st, sp, stop, dice){ state = newState(team, "Run " + (1 + dice(3))); const per = producedPerBag(st), x = splitStock(per, sp);'
+      + ' state.setup = { sellThrough:st, storePct:sp, perBag:per, perStore:x.store, central:x.central };'
+      + ' BAGS.forEach(function(b, i){ state.stock.W[i] = x.central; state.transit.A[i] = state.transit.B[i] = x.store; }); state.week = 1; beginWeek();'
+      + ' while(!state.finished && state.week <= stop){ doSell(); if(state.step === "allocate"){ BAGS.forEach(function(b, i){ const w = state.stock.W[i];'
+      + ' state.ship.A[i] = dice(Math.min(w, 9) + 1); state.ship.B[i] = dice(Math.min(w - state.ship.A[i], 9) + 1); }); doShip(); } closeWeek(); } },'
+      + ' table:function(){ return toTSV(buildTable()); }, code:function(){ return seasonCode(); } };')();
+    const D = new Function(['CODE_BAGS', 'CODE_SHOPS', 'CODE_HEAD', 'B62', 'sealOf', 'unhex', 'readCodes'].map(function(n){ return whole(debrief, n); }).join('\n')
+      + '\nreturn readCodes;')();
+    let seed = 7; const dice = function(n){ seed = (seed * 48271) % 2147483647; return seed % n; };
+    const TEAMS = ['Lions', 'Équipe d\'Été', 'Tokyo 東京', '5" Heels', 'a-b-END', 'Team 3'];
+    const TRIPS = [function(c){ return c; }, function(c){ return c.replace(/.{1,60}/g, '> $&\r\n'); }, function(c){ return c.replace(/.{1,72}/g, '$&=\r\n'); },
+                   function(c){ return 'Hi Roberto,\n\nour results - at last!\n\n' + c.replace(/.{1,60}/g, '$&\u00a0\n') + '\n--\nMarie\n+33 1 23-45'; },
+                   function(c){ return c.replace(/-/g, '\u2011').replace(/.{1,40}/g, '$&\u200b '); }];
+    const room = [];
+    for(let k = 0; k < 180; k++){
+      G.play(TEAMS[dice(TEAMS.length)], 60 + 10 * dice(5), 30 + 10 * dice(7), k % 3 ? 13 : 1 + dice(13), dice);
+      const table = G.table(), code = G.code(), back = D(TRIPS[k % TRIPS.length](code));
+      if(back.tables.length !== 1 || back.bad.length || back.tables[0] !== table){ mailOff.push('season ' + k + ' does not come back as it left'); break; }
+      const cut = D(code.slice(0, -30)), wrong = D(code.replace(/.(?=.{40}$)/, function(c){ return c === '1' ? '2' : '1'; }));
+      if(cut.tables.length || cut.bad.length !== 1 || wrong.tables.length || wrong.bad.length !== 1){ mailOff.push('season ' + k + ', cut or changed on the way, is not refused'); break; }
+      room.push([code, table]); mailed++;
+    }
+    const all = D(room.map(function(r){ return 'From: a team\n' + r[0].replace(/.{1,60}/g, '$&\r\n') + '\nbye\n'; }).join('\n'));
+    if(!mailOff.length && all.tables.join('|') !== room.map(function(r){ return r[1]; }).join('|')) mailOff.push('the mails of a whole room, pasted together, do not all come back');
+  }catch(err){ mailOff.push('could not play a season through both files: ' + err.message); }
+}
+
 const drifted = [], missing = [];
 for(const name of SHARED){
   const a = pull(deck, name, 'simulate.html'), b = pull(play, name, 'play.html');
@@ -187,17 +235,22 @@ for(const e of unrounded)
 
 for(const line of seasonOff) console.log('SEASON  ' + line);
 for(const line of phoneOff) console.log('PHONE  ' + line);
+for(const line of mailOff) console.log('E-MAIL  ' + line);
 
-if(!drifted.length && !missing.length && !unrounded.length && !seasonOff.length && !phoneOff.length){
+if(!drifted.length && !missing.length && !unrounded.length && !seasonOff.length && !phoneOff.length && !mailOff.length){
   console.log('OK  ' + SHARED.length + ' shared functions, identical in both files');
   console.log('OK  ' + ENGINES.length + ' engines apply the same fixed-cost rule');
   console.log('OK  the big screen plays the game\'s season, bag by bag and boutique by boutique');
   console.log('OK  the phone page plays the game\'s season week by week, on the squares of the big screen, in the debrief\'s colours');
+  console.log('OK  a season sent by e-mail comes back to the debrief as the game exports it (' + mailed + ' seasons, five ways to spoil a text)');
   process.exit(0);
 }
 if(drifted.length || missing.length)
   console.log('\nThe two copies of the engine disagree. Fix the odd one out, or if the\n'
             + 'change is deliberate, make it in both files.');
+if(mailOff.length)
+  console.log('\nA season travels by e-mail as a code: index.html writes it (seasonCode), summary.html\n'
+            + 'reads it (readCodes). Change the format in both files together.');
 if(phoneOff.length)
   console.log('\nThe phone page (fastforward.html) plays the game\'s own weeks and shows the\n'
             + 'matrix of the big screen in the debrief\'s colours. Change the board in\n'

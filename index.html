@@ -63,6 +63,9 @@
   /* The two decisions are one choice made twice, and reading them side by
      side is how a room compares them. Below 1000px they stack again. */
   .setupwrap{ max-width:1180px; }
+  /* a window narrower than the page: the text keeps off its edges */
+  @media (max-width:852px){ #screen-start, #screen-end{ padding-left:16px !important; padding-right:16px !important; } }
+  @media (max-width:1212px){ #screen-setup{ padding-left:16px !important; padding-right:16px !important; } }
   .twodec{ display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
   .twodec > .card{ margin-bottom:0; height:100%; }
   @media (max-width:1000px){ .setupwrap{ max-width:820px; }
@@ -107,6 +110,11 @@
   .field{ margin-bottom:18px; }
   .row-buttons{ display:flex; gap:12px; flex-wrap:wrap; }
   .row-buttons > *{ flex:1 1 200px; }
+  .row-buttons + .row-buttons{ margin-top:12px; }
+  .row-buttons .mailto{ align-self:center; text-align:center; font-weight:600; color:var(--accent); text-underline-offset:3px; }
+  .gamename{ margin-top:16px; font-size:15px; color:var(--ink-soft); }
+  .gamename summary{ cursor:pointer; }
+  .gamename .field{ margin:12px 0 0; }
   .banner{ border:2px solid #dcc389; background:#fdf7e8; color:#5a4413;
            border-radius:var(--radius); padding:12px 16px; margin-bottom:18px; }
 
@@ -634,21 +642,22 @@
   </div>
 
   <div id="setup-card" class="card">
-    <h2>New game</h2>
-    <p class="muted small">Used to identify your results in the export.</p>
+    <h2>Name your team</h2>
+    <p class="muted small">The name your facilitator gave you: your results carry it.</p>
     <div class="field">
       <label for="in-team">Team name</label>
-      <input id="in-team" type="text" autocomplete="off" placeholder="e.g. Team 3">
-    </div>
-    <div class="field">
-      <label for="in-game">Game name</label>
-      <input id="in-game" type="text" autocomplete="off" placeholder="e.g. Run 1" value="Run 1">
-      <p class="small muted" style="margin:6px 0 0;">
-        Play again under a different game name to compare strategies.
-      </p>
+      <input id="in-team" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Type your team's name">
     </div>
     <p id="start-error" class="hidden" style="color:var(--warn);font-weight:700;"></p>
-    <button id="btn-tosetup" class="btn-primary btn-xl" style="width:100%;">Continue to briefing</button>
+    <button id="btn-tosetup" class="btn-primary btn-xl" style="width:100%;" disabled>Continue to briefing</button>
+    <!-- a second game under the same name would take the place of the first in the debrief -->
+    <details class="gamename">
+      <summary>Playing again? Give this game its own name</summary>
+      <div class="field">
+        <label for="in-game">Game name</label>
+        <input id="in-game" type="text" maxlength="24" autocomplete="off" spellcheck="false" value="Run 1">
+      </div>
+    </details>
   </div>
 </section>
 
@@ -2406,7 +2415,66 @@ function downloadCSV(){
   }
 }
 
-function copyText(text, okMsg){
+/* THE SEASON IN AN E-MAIL. A table pasted into a mail does not survive the
+   trip: its tabs become spaces, its lines are cut, quoted, and a greeting
+   stands above them. What travels is the least that makes the season again -
+   what was decided, what walked in, what arrived, one sign a figure - in
+   letters, digits and hyphens only: whatever a mail program adds is something
+   else. The debrief works the table out from it (summary.html, readCodes) and
+   the last field tells if a piece is missing. check-drift.mjs plays seasons
+   through both. */
+const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function hexOf(str){
+  return Array.from(new TextEncoder().encode(str), function(b){ return b.toString(16).padStart(2, '0'); }).join('');
+}
+function sealOf(str){
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+function seasonCode(){
+  const s = state.setup, n = BAGS.length, weeks = state.log.length / (n * 3);
+  const sign = function(v){ if(!(v >= 0 && v < 62) || v % 1) throw new Error('no sign for ' + v); return B62[v]; };
+  let demand = '', received = '', last = '';
+  /* the log goes week by week, bag by bag: the warehouse, Paris, Tokyo */
+  for(let i = 0; i < state.log.length; i += 3){
+    const w = state.log[i], a = state.log[i + 1], b = state.log[i + 2];
+    demand += sign(a.demand) + sign(b.demand);
+    received += sign(a.received) + sign(b.received);
+    if(w.week === weeks) last += sign(w.shipped);       /* on its way when the log stops: nobody has received it */
+  }
+  const f = [hexOf(state.team), hexOf(state.game), s.sellThrough, s.storePct, s.perBag, s.central,
+             ECON.price, ECON.cost, ECON.fixed, weeks, demand, received, last].join('-');
+  return 'SOLDOUT1-' + f + '-' + sealOf(f) + '-END';
+}
+function mailText(){
+  const t = totals(), s = state.setup, weeks = state.log.length / (BAGS.length * 3);
+  const plain = function(x){ return String(x).replace(/[\u00a0\u202f]/g, ' '); };
+  return ['Sold Out: the results of ' + state.team + ' (' + state.game + ')', '',
+    'Turnover: ' + plain(fmtE(t.revenue)),
+    'Sold: ' + plain(fmt(t.sold)) + ' of the ' + plain(fmt(t.produced)) + ' bags made'
+      + (weeks < WEEKS ? ', after ' + weeks + ' of the ' + WEEKS + ' weeks' : ''),
+    'Target sell-through: ' + s.sellThrough + '%, ' + s.storePct + '% in the boutiques at launch', '',
+    'The season itself, for the debrief. Please leave these lines as they are:', '']
+    .concat(seasonCode().match(/.{1,60}/g)).join('\r\n');
+}
+/* what to do next is said on the spot: a line that fades is not enough for
+   somebody who has never pasted results into a mail */
+function mailResults(){
+  const text = mailText();
+  copyText(text, 'Results copied', function(){
+    openModal(function(box){
+      box.innerHTML = '<h2>Your results are copied</h2>'
+        + '<p>Open a new e-mail to your facilitator, paste (<b>Ctrl + V</b>) and send it. Paste everything: the lines at the end are your season.</p>'
+        + '<div class="row-buttons"><button class="btn-primary" id="mail-ok" type="button">Done</button>'
+        + '<a class="mailto" id="mail-open">Open an e-mail for me</a></div>';
+      box.querySelector('#mail-open').href = 'mailto:?subject=' + encodeURIComponent('Sold Out: the results of ' + state.team)
+        + '&body=' + encodeURIComponent(text);
+      box.querySelector('#mail-ok').addEventListener('click', closeModal);
+    });
+  });
+}
+function copyText(text, okMsg, onOk){
   const fallback = function(){
     const ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -2414,10 +2482,11 @@ function copyText(text, okMsg){
     let ok = false;
     try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
     document.body.removeChild(ta);
-    if(ok) toast(okMsg); else showTextFallback('Copy manually', text);
+    if(ok) done(); else showTextFallback('Copy manually', text);
   };
+  const done = function(){ if(onOk) onOk(); else toast(okMsg); };
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    navigator.clipboard.writeText(text).then(done, fallback);
   }else fallback();
 }
 
@@ -2434,8 +2503,9 @@ function openExport(){
     dl.className = 'btn-primary btn-xl'; dl.textContent = '⭳ Download CSV';
     dl.addEventListener('click', downloadCSV);
     const cp = document.createElement('button');
-    cp.className = 'btn-xl'; cp.textContent = '⧉ Copy all data';
-    cp.addEventListener('click', function(){ copyText(toTSV(buildTable()), 'All data copied — paste into Excel'); });
+    cp.className = 'btn-xl'; cp.textContent = '✉ Copy for an e-mail';
+    cp.disabled = !state.log.length;                       /* no week closed yet: nothing to send */
+    cp.addEventListener('click', mailResults);
     r1.appendChild(dl); r1.appendChild(cp);
     box.appendChild(r1);
 
@@ -2443,6 +2513,12 @@ function openExport(){
     p2.style.margin = '16px 0 8px';
     p2.textContent = 'One row per week × bag × location, with the team and game name on every row.';
     box.appendChild(p2);
+
+    const ca = document.createElement('button');
+    ca.className = 'btn-ghost'; ca.style.marginRight = '10px';
+    ca.textContent = '⧉ Copy all data, for Excel';
+    ca.addEventListener('click', function(){ copyText(toTSV(buildTable()), 'All data copied — paste into Excel'); });
+    box.appendChild(ca);
 
     const cs = document.createElement('button');
     cs.className = 'btn-ghost';
@@ -2586,8 +2662,8 @@ function renderEnd(){
      table at the top of the page: they are not repeated under the P&L */
   /* while the P&L button waits, it is the one primary action on the page */
   html += '<div class="row-buttons">'
-        + '<button class="' + (gated ? '' : 'btn-primary ') + 'btn-xl" id="end-dl">⭳ Download CSV</button>'
-        + '<button class="btn-xl" id="end-copy">⧉ Copy all data</button>'
+        + '<button class="' + (gated ? '' : 'btn-primary ') + 'btn-xl" id="end-mail">✉ Copy for an e-mail</button>'
+        + '<button class="btn-xl" id="end-dl">⭳ Download CSV</button>'
         + '</div>'
         + '<button class="btn-ghost" id="end-new" style="margin-top:12px;">Start another game…</button>';
 
@@ -2603,7 +2679,7 @@ function renderEnd(){
   el('info-dot').classList.toggle('hidden', gated);
   el('info-dot').onclick = gated ? null : openTeamDetail;
   el('end-dl').addEventListener('click', downloadCSV);
-  el('end-copy').addEventListener('click', function(){ copyText(toTSV(buildTable()), 'All data copied'); });
+  el('end-mail').addEventListener('click', mailResults);
   el('end-new').addEventListener('click', function(){
     askConfirm({
       title:'Start another game?',
@@ -3326,10 +3402,22 @@ function resetToStart(){
   el('setup-card').classList.remove('hidden');
   el('in-team').value = '';
   el('in-game').value = 'Run 1';
+  nameTyped();
   draft = { sellThrough:80, storePct:50 };
   el('sl-st').value = '80';
   el('sl-sp').value = '50';
   el('in-team').focus();
+}
+
+/* No team without a name: the facilitator hands the names out, and results
+   that come in unnamed cannot be told apart in the debrief. The way on opens
+   once a name is typed. */
+const NAME_MIN = 2;
+function typedName(id){ return el(id).value.replace(/\s+/g, ' ').trim(); }
+function nameTyped(){
+  const ok = typedName('in-team').length >= NAME_MIN;
+  el('btn-tosetup').disabled = !ok;
+  if(ok) el('start-error').classList.add('hidden');
 }
 
 function probeStorage(){
@@ -3373,12 +3461,15 @@ function init(){
     el('in-team').focus();
   }
 
+  el('in-team').addEventListener('input', nameTyped);
+  nameTyped();                               /* a browser puts back what was typed before a reload */
   el('btn-tosetup').addEventListener('click', function(){
-    const team = el('in-team').value.trim(), game = el('in-game').value.trim();
+    const team = typedName('in-team'), game = typedName('in-game') || 'Run 1';
     const err = el('start-error');
-    if(!team || !game){
-      err.textContent = 'Please fill in both the team name and the game name.';
+    if(team.length < NAME_MIN){
+      err.textContent = 'Type the name of your team first: your results carry it.';
       err.classList.remove('hidden');
+      el('in-team').focus();
       return;
     }
     err.classList.add('hidden');
@@ -3418,7 +3509,7 @@ function init(){
     showHint(q[0]);
   });
 
-  ['in-team','in-game'].forEach(function(id, idx, all){
+  ['in-team','in-game'].forEach(function(id){
     el(id).addEventListener('keydown', function(e){
       if(e.key !== 'Enter') return;
       /* stop the event here: the document-level Enter handler would
@@ -3426,8 +3517,13 @@ function init(){
          with the default slider positions, skipping the briefing entirely */
       e.preventDefault();
       e.stopPropagation();
-      if(idx < all.length - 1) el(all[idx + 1]).focus();
-      else el('btn-tosetup').click();
+      if(typedName('in-team').length >= NAME_MIN) el('btn-tosetup').click();
+      else{
+        const err = el('start-error');
+        err.textContent = 'Type the name of your team first: your results carry it.';
+        err.classList.remove('hidden');
+        el('in-team').focus();
+      }
     });
   });
 

@@ -37,6 +37,7 @@
         font-size:18px; line-height:1.4; }
   h1,h2,h3{ margin:0; font-weight:800; letter-spacing:-0.015em; }
   .wrap{ max-width:1200px; margin:0 auto; padding:0 20px; }
+  @media (max-width:1232px){ #screen-import{ padding-left:16px !important; padding-right:16px !important; } }   /* off the edges of a small window */
   .hidden{ display:none !important; }
   .muted{ color:var(--ink-soft); }
   .small{ font-size:15px; }
@@ -374,21 +375,21 @@
 <!-- ======================================================= SCREEN: IMPORT -->
 <section id="screen-import" class="wrap" style="padding:30px 0 70px;">
   <h1 style="font-size:29px;">Product launch — debrief</h1>
-  <p class="muted" style="margin-top:6px;">Load the exports from each team, then reveal the results together.</p>
+  <p class="muted" style="margin-top:6px;">Load the results of each team, then reveal them together.</p>
 
   <div id="drop">
     <h2>Drop the exported files here</h2>
-    <p class="muted" style="margin:4px 0 0;">All of them at once, or one at a time. CSV or the pasted clipboard.</p>
+    <p class="muted" style="margin:4px 0 0;">All of them at once, or one at a time. Results sent by e-mail: paste them.</p>
     <div class="or row-buttons" style="justify-content:center;">
       <button id="btn-pick" class="btn-primary">Choose files…</button>
-      <button id="btn-paste-toggle">Paste instead…</button>
+      <button id="btn-paste-toggle">Paste e-mails…</button>
     </div>
-    <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden">
+    <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt,.eml,text/csv,text/plain,message/rfc822" class="hidden">
   </div>
 
   <div id="paste-card" class="card hidden" style="margin-top:18px;">
-    <h2>Paste a team's results</h2>
-    <p class="muted small" style="margin-top:0;">Whatever the team's <b>Copy all data</b> button put on the clipboard.</p>
+    <h2>Paste the teams' e-mails</h2>
+    <p class="muted small" style="margin-top:0;">Whole e-mails, one after the other, in any order: the greetings and the signatures do not matter. A table copied from the game works too.</p>
     <textarea id="paste" placeholder="Paste here…"></textarea>
     <div class="row-buttons" style="margin-top:12px;">
       <button id="btn-paste-add" class="btn-primary">Add</button>
@@ -548,11 +549,80 @@ function fnv(str){
   return h.toString(16);
 }
 
+/* THE SEASON IN AN E-MAIL (index.html, seasonCode). The game writes a season as
+   letters, digits and hyphens between SOLDOUT1- and -END: what was decided,
+   what walked in, what arrived. Everything a mail adds - line ends, quote
+   marks, odd spaces - is something else, so it is dropped before reading, and
+   the greeting and the signature with it. One paste may hold the mails of the
+   whole room. The table is worked out again here, row for row the one the game
+   exports (check-drift.mjs compares them); a code cut or changed on the way
+   does not match its seal and is refused by name rather than half read. */
+const CODE_BAGS = ['Aveline', 'Bastide', 'Calanque', 'Doriane', 'Estérel'];
+const CODE_SHOPS = ['Paris', 'Tokyo'];
+const CODE_HEAD = ['Team','Game','TargetSellThrough','StorePctAtSetup','ProducedPerBag','ProducedTotal',
+  'UnitCost','FixedCost','Week','Bag','Location','Opening','Received','Demand','Sold','Missed','ShippedOut','Closing',
+  'Revenue','LostRevenue'];
+const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function sealOf(str){
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+function unhex(h){
+  if(!/^(?:[0-9a-f]{2})+$/.test(h)) return '';
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(Uint8Array.from(h.match(/../g), function(x){ return parseInt(x, 16); })); }
+  catch(err){ return ''; }
+}
+function readCodes(text){
+  const bare = String(text).replace(/=\r?\n/g, '')                    /* a mail saved as a file folds its lines with "=" */
+    .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[^0-9A-Za-z-]+/g, '');
+  const tables = [], bad = [];
+  bare.split('SOLDOUT1-').slice(1).forEach(function(part){
+    const end = part.indexOf('-END'), f = part.slice(0, end < 0 ? 400 : end).split('-');
+    const seal = f.pop(), n = CODE_BAGS.length, weeks = Number(f[9]);
+    if(end < 0 || f.length !== 13 || sealOf(f.join('-')) !== seal
+       || f[10].length !== weeks * n * 2 || f[11].length !== weeks * n * 2 || f[12].length !== n){
+      bad.push(unhex(f[0]) || 'one team'); return;
+    }
+    const at = function(str, i){ return B62.indexOf(str[i]); };
+    const team = unhex(f[0]), game = unhex(f[1]), price = Number(f[6]);
+    const per = Number(f[4]), pre = [team, game, f[2] + '%', f[3] + '%', per, per * n, f[7], f[8]];
+    const stock = CODE_BAGS.map(function(){ return { W:Number(f[5]), shop:[0, 0] }; }), rows = [CODE_HEAD];
+    for(let w = 1; w <= weeks; w++) CODE_BAGS.forEach(function(bag, i){
+      const k = ((w - 1) * n + i) * 2, next = k + n * 2, s = stock[i];
+      const shipped = w < weeks ? at(f[11], next) + at(f[11], next + 1) : at(f[12], i);
+      rows.push(pre.concat([w, bag, 'Warehouse', s.W, 0, 0, 0, 0, shipped, s.W - shipped, 0, 0]));
+      s.W -= shipped;
+      CODE_SHOPS.forEach(function(shop, j){
+        const open = s.shop[j], got = at(f[11], k + j), want = at(f[10], k + j);
+        const sold = Math.min(open + got, want), left = open + got - sold;
+        rows.push(pre.concat([w, bag, shop, open, got, want, sold, want - sold, 0, left, sold * price, (want - sold) * price]));
+        s.shop[j] = left;
+      });
+    });
+    tables.push(rows.map(function(r){ return r.map(function(c){ return String(c).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\r\n'));
+  });
+  return { tables:tables, bad:bad };
+}
+
 /* Turns one blob of text into zero or more games. A single file may hold
    several rooms concatenated, so rows are grouped by Team + Game. */
 function parseBlob(text, sourceName){
+  const codes = readCodes(text);
+  if(codes.tables.length || codes.bad.length){
+    const games = [];
+    codes.tables.forEach(function(t){ parseTable(t, sourceName).games.forEach(function(g){ games.push(g); }); });
+    return { games:games, error:null,
+             damaged:codes.bad.map(function(who){ return 'the results of ' + who + ' were cut or changed on the way: copy their whole e-mail again'; }) };
+  }
+  return parseTable(text, sourceName);
+}
+function parseTable(text, sourceName){
   const clean = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-  const lines = clean.split('\n').filter(function(l){ return l.trim() !== ''; });
+  let lines = clean.split('\n').filter(function(l){ return l.trim() !== ''; });
+  /* a greeting above a pasted table */
+  const top = lines.findIndex(function(l){ return /(^|[\t,])Team[\t,]Game[\t,]/.test(l); });
+  if(top > 0) lines = lines.slice(top);
   if(lines.length < 2) return { games:[], error:'file is empty' };
 
   /* delimiter: whichever the header uses more of */
@@ -785,6 +855,8 @@ function load(){
    ========================================================================= */
 function addBlob(text, sourceName){
   const res = parseBlob(text, sourceName);
+  (res.damaged || []).forEach(function(t){ messages.push({ kind:'bad', text:t }); });
+  if(res.damaged && res.damaged.length && !res.games.length){ renderImport(); return; }
   if(res.error){ messages.push({ kind:'bad', text:sourceName + ': ' + res.error }); return; }
   if(!res.games.length){ messages.push({ kind:'bad', text:sourceName + ': no results found' }); return; }
 

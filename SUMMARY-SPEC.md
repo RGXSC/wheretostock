@@ -14,11 +14,26 @@ Up to **60 team-games** (an online match goes up to 50 teams). Three routes, all
 |---|---|
 | **Drop a pile of files** | Drag-and-drop zone, or a file picker with multi-select. Handles all 5 rooms in one go. |
 | **One file at a time** | Same picker, used repeatedly. Files accumulate. |
-| **Paste** | A textarea taking the clipboard output of the game's *Copy all data* button (TSV) or raw CSV. |
+| **Paste** | A textarea taking whole e-mails, one after the other (the text of the game's *Copy for an e-mail*, see below), the table of *Copy all data, for Excel* (TSV), or raw CSV. A greeting above a table is skipped. |
 
 The parser must not care which of the three it came from: it sniffs the
 delimiter (tab vs comma), reads the header row by **name** not position, and
 tolerates the UTF-8 BOM the CSV download writes.
+
+**A season in an e-mail** (end of December 2026). A table pasted into a mail
+does not survive the trip: tabs become spaces, lines are cut and quoted, a
+greeting stands above them. *Copy for an e-mail* puts four readable lines and a
+code on the clipboard: `SOLDOUT1-` … `-END`, letters, digits and hyphens only,
+about 350 characters for a whole season (decisions, demand, arrivals, one sign a
+figure; the names as UTF-8 in hexadecimal, so an accent or a hyphen in a name is
+safe). `readCodes` drops every other character first, so line ends, quote marks,
+odd spaces, greetings and signatures do not matter, and one paste can hold the
+mails of the whole room. The table is worked out again row for row as the game
+exports it: a mail and a file of the same season are the same game (*already
+loaded*). The last field is a checksum; a code cut or changed on the way is
+refused and the team named. Two halves of one format in two files
+(`seasonCode` in index.html, `readCodes` here): `check-drift.mjs` plays 180
+seasons through both.
 
 **One file may contain several games.** Rows are grouped by
 `Team` + `Game`, so a facilitator who concatenates five exports into one
