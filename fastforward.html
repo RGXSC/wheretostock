@@ -901,7 +901,7 @@ function init(){
   const at = s && s.step;
   /* Enter does what the big button says, as in the game */
   document.addEventListener('keydown', function(e){
-    if(e.key !== 'Enter' || /^(BUTTON|A)$/.test(e.target.tagName)) return;
+    if(e.key !== 'Enter' || e.repeat || /^(BUTTON|A)$/.test(e.target.tagName)) return;
     const b = el('btn-next'); if(b && !b.disabled){ e.preventDefault(); b.click(); }
   });
   if((at === 'film' || at === 'result') && state.pid){ rows(el('f-arows'), 'a'); rows(el('f-brows'), 'b'); result(); }

@@ -8,7 +8,7 @@ the game — it only reads exports from it.
 
 ## 1. Getting data in
 
-Up to **20 team-games**. Three routes, all available at once:
+Up to **60 team-games** (an online match goes up to 50 teams). Three routes, all available at once:
 
 | Route | Behaviour |
 |---|---|
@@ -169,10 +169,11 @@ stages so it can be tracked through both sorts.
 
 **One screen, never scrolled.** The whole ranking is read at once, so the
 rows share the height left between the top bar and the Next bar (`--rowh`,
-set by `fitBoard()` at every stage and on resize, between 20 and 80 px) and
+set by `fitBoard()` at every stage and on resize, between 17 and 80 px) and
 the type follows the row. Thirteen teams fit a laptop at 125 % scaling
-(1536×730 in the browser) and a 720p projector; twenty still fit at 1366×600;
-five get very large type. The reveal takes the width of the screen (up to
+(1536×730 in the browser) and a 720p projector; thirty-five still fit at
+1366×768 and fifty at 1920×1080; five get very large type. A key held down is
+one step: the reveal does not run away under a heavy thumb. The reveal takes the width of the screen (up to
 1760 px) rather than a 1200 px page, the team name stays on one line, and the
 game's name is only added after the team's when the line-up mixes several
 games. The column heads always keep two lines, so a deduction with a longer
@@ -238,7 +239,7 @@ not the focus: it is for after the reveal, when someone asks *"but why did we
 lose those sales?"*
 
 One room at a time, chosen from a chip per room. Nothing renders until a room
-is picked — with 20 teams, drawing everything is unreadable and slow. Rooms
+is picked — with 20 teams or more, drawing everything is unreadable and slow. Rooms
 that were imported as a one-line summary have their chip disabled, with the
 reason on hover.
 

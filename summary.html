@@ -114,13 +114,14 @@
 
   /* The whole ranking is read at once from the back of the room, so it is
      never scrolled: fitBoard() shares the height between the two bars among
-     the rows (--rowh), and the type grows and shrinks with the row. Thirteen
-     teams fit a laptop screen; five get very large type. The columns share
+     the rows (--rowh), and the type grows and shrinks with the row. Some
+     thirty-five teams fit a laptop screen, fifty a full HD projector; five get
+     very large type. The columns share
      the width, so a long team name stays on one line. */
   .board{ background:var(--surface); border:2px solid var(--line-soft);
           border-radius:var(--radius); padding:2px 22px 8px; margin-top:12px; --rowh:56px; }
   .rowhead, .trow{ display:grid; column-gap:clamp(8px, 1.3vw, 26px); align-items:center;
-                   grid-template-columns:calc(var(--rowh) * .9 + 16px) minmax(0,2.2fr) minmax(0,.85fr) minmax(0,.95fr)
+                   grid-template-columns:max(42px, calc(var(--rowh) * .9 + 16px)) minmax(0,2.2fr) minmax(0,.85fr) minmax(0,.95fr)
                                          minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); }
   @media (max-width:900px){
     .rowhead, .trow{ grid-template-columns:44px minmax(120px,1.4fr) 84px 84px 108px 116px 116px 86px;
@@ -489,7 +490,9 @@
 /* =========================================================================
    1. PARSING
    ========================================================================= */
-const MAX_GAMES = 20;
+/* an online match goes up to 50 teams; it was 20, and a bigger room lost the
+   rest of its teams in the debrief */
+const MAX_GAMES = 60;
 
 /* CSV/TSV field splitter that honours quoted fields and doubled quotes. */
 /* Quoting is a CSV convention. A tab-separated file pasted out of a
@@ -951,10 +954,16 @@ function renderImport(){
     host.appendChild(n);
   }
 
-  if(messages.length){
+  /* a whole room at once is one line, not one per team: the list pushed the
+     table and the Start button off the screen */
+  const added = messages.filter(function(m){ return m.kind === 'ok' && / — added$/.test(m.text); });
+  const said = added.length > 3
+    ? [{ kind:'ok', text:added.length + ' teams added' }].concat(messages.filter(function(m){ return added.indexOf(m) < 0; }))
+    : messages;
+  if(said.length){
     const n = document.createElement('div');
-    n.className = 'note' + (messages.some(function(m){ return m.kind === 'bad'; }) ? ' stop' : '');
-    n.innerHTML = '<ul>' + messages.map(function(m){ return '<li>' + esc(m.text) + '</li>'; }).join('') + '</ul>';
+    n.className = 'note' + (said.some(function(m){ return m.kind === 'bad'; }) ? ' stop' : '');
+    n.innerHTML = '<ul>' + said.map(function(m){ return '<li>' + esc(m.text) + '</li>'; }).join('') + '</ul>';
     host.appendChild(n);
   }
 
@@ -968,7 +977,7 @@ function renderImport(){
 
   /* ---- the loaded list ---- */
   el('loaded-card').classList.toggle('hidden', games.length === 0);
-  el('loaded-title').textContent = 'Loaded — ' + games.length + ' of ' + MAX_GAMES;
+  el('loaded-title').textContent = 'Loaded — ' + games.length + (games.length === 1 ? ' team' : ' teams');
   const t = el('games-table');
   if(games.length){
     let html = '<thead><tr><th>Team</th><th>Sell-through</th><th>In the boutiques</th><th>Weeks</th>'
@@ -1599,7 +1608,9 @@ function fitMap(){
   }
 }
 
-/* The rows share the height left between the two bars (see .board). */
+/* The rows share the height left between the two bars (see .board), down to
+   the least that still holds a line of the smallest type. */
+const ROW_MIN = 17;
 function fitBoard(){
   const board = el('board');
   if(board.classList.contains('hidden') || el('screen-reveal').classList.contains('hidden')) return;
@@ -1613,12 +1624,12 @@ function fitBoard(){
   let h = parseFloat(cs.getPropertyValue('--rowh')) || 56;
   for(let k = 0; k < 2; k++){
     const head = board.querySelector('.rowhead').getBoundingClientRect().height;
-    h = Math.max(20, Math.min(80, Math.floor((window.innerHeight - bars - chrome - head - 10) / n)));
+    h = Math.max(ROW_MIN, Math.min(80, Math.floor((window.innerHeight - bars - chrome - head - 10) / n)));
     board.style.setProperty('--rowh', h + 'px');
   }
   /* the column heads wrap differently at each size: settle on what is drawn */
   const foot = window.innerHeight - document.querySelector('.footbar').getBoundingClientRect().height - 6;
-  while(h > 20 && board.getBoundingClientRect().bottom + window.scrollY > foot){
+  while(h > ROW_MIN && board.getBoundingClientRect().bottom + window.scrollY > foot){
     h -= 1; board.style.setProperty('--rowh', h + 'px');
   }
 }
@@ -2438,6 +2449,8 @@ function init(){
     const t = e.target, tag = t && t.tagName;
     if(tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT'
        || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    /* a key held down is one step: it ran through the whole reveal */
+    if(e.repeat){ if(e.key === 'Enter' || e.key === ' ') e.preventDefault(); return; }
     if(e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight'
        || e.key === 'ArrowLeft') finishSort();
     if(e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight'){

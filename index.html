@@ -182,7 +182,7 @@
   .bar-meta{ flex:1 1 90px; min-width:0; }
   .bar-meta .t{ font-size:17px; font-weight:800; white-space:nowrap;
                 overflow:hidden; text-overflow:ellipsis; }
-  .bar-meta .g{ font-size:14px; color:var(--ink-soft); }
+  .bar-meta .g{ font-size:14px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .kpi{ text-align:right; }
   .kpi .k{ font-size:12px; font-weight:700; text-transform:uppercase;
            letter-spacing:.05em; color:var(--ink-soft); }
@@ -1554,14 +1554,19 @@ function renderActionBody(){
 
   /* confirm */
   const last = state.week >= WEEKS;
+  const onWay = state.transit.A.concat(state.transit.B).reduce(function(a, b){ return a + b; }, 0);
   h.textContent = 'Week ' + (last ? WEEKS : state.week) + ' complete';
+  /* the page that follows opens on the sales: the P&L comes after them, on
+     request here, when the facilitator reveals it online */
   p.textContent = last
-    ? 'The season is over. Reveal the P&L to see how the launch actually performed.'
-    : (state.skippedAlloc
+    ? 'The season is over. Close it to see what you sold.'
+    : state.skippedAlloc
         ? 'The central warehouse is empty — there is nothing left to ship. Whatever is in the boutiques is all you have.'
-        : 'Shipped stock is in transit and arrives at the start of week ' + (state.week + 1) + '.');
+    : onWay
+        ? 'Shipped stock is in transit and arrives at the start of week ' + (state.week + 1) + '.'
+        : 'Nothing was shipped: the boutiques receive no new stock in week ' + (state.week + 1) + '.';
   host.appendChild(h); host.appendChild(p);
-  const b = bigButton(last ? 'Reveal the P&L' : 'Start week ' + (state.week + 1) + ' →', closeWeek);
+  const b = bigButton(last ? 'Close the season' : 'Start week ' + (state.week + 1) + ' →', closeWeek);
   b.id = 'btn-nextweek';
   host.appendChild(b);
 }
@@ -2111,7 +2116,10 @@ const HINTS = [
   { id:'confirm', week:1, step:'confirm',  anchor:function(){ return el('action-panel'); },
     spot:function(){ return [document.querySelector('#action-panel button.btn-primary')]; }, place:'rightof',
     title:'4 — Close the week',
-    text:'Well done, first week completed. Let\'s move on to the next!' },
+    /* "?" replays this bubble in any week, not only the first */
+    text:function(){ return state.week >= WEEKS ? 'That was the last week. Close the season to see what you sold.'
+      : state.week > 1 ? 'The week is complete. This button starts the next one.'
+      : 'Well done, first week completed. Let\'s move on to the next!'; } },
   { id:'counters', week:2, step:'sell',    anchor:function(){ return el('panel-A'); }, place:'leftof',
     spot:function(){ return ['A','B'].reduce(function(a, s){
       return a.concat(BAGS.map(function(b, i){ return el(s + '-sold-' + i); }),
@@ -2190,7 +2198,7 @@ function maybeHint(){
   hintPending = true;
   setTimeout(function(){
     hintPending = false;
-    if(!state || state.finished) return;
+    if(!state || !state.setup || state.finished) return;
     /* the step may have moved on while we waited — that hint is now stale */
     if(h.week !== state.week || h.step !== state.step){ maybeHint(); return; }
     showHint(h);
@@ -2219,7 +2227,7 @@ function showHint(h){
   mask.className = 'hint-mask';
   const box = document.createElement('div');
   box.className = 'hint';
-  box.innerHTML = '<h4>' + h.title + '</h4><p>' + h.text + '</p>';
+  box.innerHTML = '<h4>' + h.title + '</h4><p>' + (typeof h.text === 'function' ? h.text() : h.text) + '</p>';
   const ok = document.createElement('button');
   ok.textContent = 'Got it';
   box.appendChild(ok);
@@ -3002,8 +3010,14 @@ function maybeLaunch(){
    ========================================================================= */
 let modalOpener = null;
 let modalAfter = null;            /* opts.onClose of the modal on screen */
+/* what is under a pop-up does not answer to the keyboard: Tab went on to the
+   shipping cells behind the confirmation that was restating them */
+function behind(off){
+  ['screen-start', 'screen-setup', 'screen-game', 'screen-end'].forEach(function(id){ el(id).inert = off; });
+}
 function closeModal(){
   el('modal-root').textContent = '';
+  behind(false);
   /* focus fell to <body> when the modal was emptied, and the global Enter
      handler then clicked the action panel's primary button - reopening the
      modal that had just been dismissed. Put focus back where it came from. */
@@ -3027,6 +3041,7 @@ function openModal(build, opts){
   back.addEventListener('click', function(e){
     if(e.target === back && performance.now() - born > 400) closeModal(); });
   el('modal-root').appendChild(back);
+  behind(true);
 
   back._opts = opts || {};
   fitModal();
@@ -3415,6 +3430,14 @@ function init(){
       else el('btn-tosetup').click();
     });
   });
+
+  /* A key held down is ONE press. The keyboard repeats Enter some thirty times
+     a second, and every step answers to Enter: held for a second it played six
+     weeks in a row with nothing shipped, and nothing here can be undone.
+     Caught on its way down, so a focused button does not take it either. */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && e.repeat){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   /* Enter always confirms whatever is in front of you: a guide bubble, the
      setup screen, or the current step of the week (including the shipping
