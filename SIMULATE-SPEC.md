@@ -80,8 +80,10 @@ At 3 weeks the phone lands on the figure of the big screen in 115 of its 120
 seasons and one sale (1 000 €) under it in the other five (90/60 for The Steady
 and The Reactive; 100/30, 100/40, 100/50 for The Cautious). At 2 weeks none of
 the three reached the best square of the matrix (80/30, 72 000 €). So who
-restocks changes the film and hardly the result — which is the point the result
-screen makes: *the season was decided before week 1*.
+restocks changes the film and hardly the result. The result screen shows it with
+the three figures side by side and says nothing more: a sentence that spelt it
+out between the restockers and the matrix (*the season was decided before week
+1*) was not understood, and went at the end of December 2026.
 
 ### The result is read twice
 
@@ -131,7 +133,9 @@ rather than leave two figures to be compared in silence.
 Two stages and one way between them.
 
 1. **The code to scan**, as tall as the window allows, with the three choices
-   named and the address written out. The matrix is the answer to what the room
+   named, and under it, as wide as the code, the same address for whoever cannot
+   scan: *Or go to sold-out-exp.web.app/fast*. There is no login and no code to
+   type after it. The matrix is the answer to what the room
    is about to play, so it is not on screen yet.
 2. **Every combination** (Enter, →, or the button; the stage is kept in the
    address as `#matrix`): turnover and margin of the 40 squares, the production
@@ -145,19 +149,22 @@ The engine and the matrix (`runBag`, `run`, `computeFlex`, `heat`, `matrix`,
 archived spec. The squares are filled at start-up; there is nothing to play on
 this page.
 
-**The code is drawn by the page**, for the `fastforward.html` that sits next to
-it, so it is right wherever the suite is hosted and there is no picture to
-regenerate when an address moves. Opened from a disk or from localhost it points
-at the public copy. A QR code model 2, byte mode, error correction M, versions
-1 to 6 (up to 106 characters), written out in the file because nothing is
-imported; every module is a whole number of pixels.
+**The code is drawn by the page**, for the short address of the phone page
+(`PHONE_URL`): `/fast` is a redirect of the online site to its `/fastforward`
+(`firebase.json` of RGXSC/SoldOut). The address is the same wherever this page
+is opened from — the site, GitHub, a disk — and there is no picture to
+regenerate the day it moves. Until the end of December 2026 the code pointed at
+the `fastforward.html` next to the file: 45 characters nobody could type, and a
+finer code (33 modules a side; 29 now). A QR code model 2, byte mode, error
+correction M, versions 1 to 6 (up to 106 characters), written out in the file
+because nothing is imported; every module is a whole number of pixels.
 
 ## What was checked, and how to check it again
 
 - `node check-drift.mjs` — four OK lines: the shared matrix functions, the
   fixed-cost rule in the four engines, the big screen's season totals, and the
   phone page (weekly demand, bags, weeks, shipping cap, economics, production
-  rule, the squares, the colour ramp, and the page the code points at).
+  rule, the squares, the colour ramp, and the address the code carries).
 - December 2026, on every season the phone page can play:
   - 120 seasons against an independent weekly simulation: same sold, lost,
     produced and margin;

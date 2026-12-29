@@ -64,7 +64,14 @@
      half the height of a projected screen scans from the back of any room. */
   .scan{ display:flex; gap:48px; align-items:center; justify-content:center;
          padding:30px 40px; min-height:calc(100vh - 124px); }
-  .scan .qr{ flex:none; display:block; }   /* sized by sizeCodes(): whole pixels per module */
+  .scan-code{ flex:none; text-align:center; }
+  .scan-code .qr{ display:block; margin:0 auto; }   /* sized by sizeCodes(): whole pixels per module */
+  /* under the code, the same address for whoever cannot scan it: no login and
+     no code to type, and as wide as the code (sizeCodes), so that it is read
+     from where the code is scanned */
+  .typed{ font-size:20px; line-height:1.25; color:var(--ink-soft); }
+  .typed a{ color:var(--ink); text-decoration:none; }
+  .typed b{ display:inline-block; font-weight:800; white-space:nowrap; }
   .scan-text{ max-width:480px; }
   .scan-text h1{ font-size:44px; line-height:1.08; letter-spacing:-.01em; }
   .scan-text .lede{ font-size:21px; color:var(--ink-soft); margin:12px 0 18px; }
@@ -192,7 +199,10 @@
 <!-- ===================================================== 1 THE CODE TO SCAN -->
 <section id="s-scan">
   <div class="card scan">
-    <div id="qr-big"></div>
+    <div class="scan-code">
+      <div id="qr-big"></div>
+      <p class="typed" id="typed">Or go to<br><a id="scan-link" target="_blank" rel="noopener"><b id="scan-url"></b></a></p>
+    </div>
     <div class="scan-text">
       <h1>The season in three minutes</h1>
       <p class="lede">Scan, make three choices, and watch the thirteen weeks play by themselves.</p>
@@ -201,7 +211,6 @@
         <li>How many go to the boutiques at launch</li>
         <li>Who restocks the boutiques</li>
       </ol>
-      <a class="takelink" id="scan-link" target="_blank" rel="noopener"><code id="scan-url"></code></a>
       <button class="btn-primary btn-xl" id="btn-next">Show every combination<span class="kbd">↵ Enter</span></button>
     </div>
   </div>
@@ -677,22 +686,17 @@ function readMatrix(){
 /* =========================================================================
    5. THE CODE TO SCAN
    =========================================================================
-   The code is drawn by the page, for the address of the phone page that sits
-   NEXT TO THIS FILE - so it is right wherever the suite is hosted, and there
-   is no picture to regenerate the day an address moves (the code of the old
-   deck was a drawing of one address, typed in). Opened from a disk or from
-   localhost, where "next to this file" is nowhere a phone can go, it falls
-   back to the public copy.
+   The code is drawn by the page, for the address written under it: whoever
+   cannot scan types that one, so it is as short as the site allows. /fast is a
+   redirect of the online site to its phone page (firebase.json of
+   RGXSC/SoldOut), and the address is the same wherever this page is opened
+   from - the site, GitHub, a disk. The day it moves, change it here: there is
+   no picture to regenerate.
 
    A QR code, model 2: bytes, error correction M, versions 1 to 6 - up to 106
    characters, twice what an address here needs. Written out rather than
    imported because every page of the suite is one file with no network. */
-const PHONE_PAGE = 'fastforward.html';
-const PUBLIC_HOME = 'https://rgxsc.github.io/wheretostock/';
-function phoneURL(){
-  const hosted = /^https?:$/.test(location.protocol) && !/^(localhost$|127\.|\[::1\]$)/.test(location.hostname);
-  return hosted ? new URL(PHONE_PAGE, location.href.split(/[?#]/)[0]).href : PUBLIC_HOME + PHONE_PAGE;
-}
+const PHONE_URL = 'https://sold-out-exp.web.app/fast';
 
 /* per version: data codewords, error-correction codewords per block, blocks (level M) */
 const QR_M = [null, [16, 10, 1], [28, 16, 1], [44, 26, 1], [64, 18, 2], [86, 24, 2], [108, 16, 4]];
@@ -851,17 +855,20 @@ function qrSVG(text, px, label){
 
 /* Every module a whole number of pixels: a code stretched to an arbitrary
    width has modules of two sizes side by side, and some readers give up on
-   it. The big one is as large as the window allows, the small one about
-   150 px. */
+   it. The big one is as large as the window allows with the address under it,
+   the small one about 150 px. */
 function sizeCodes(){
   const big = document.querySelector('#qr-big svg'), small = document.querySelector('#qr-small svg');
   if(!big || !small) return;
   const cells = Number(big.getAttribute('viewBox').split(' ')[2]);
   const narrow = window.innerWidth <= 820;
   const room = narrow ? Math.min(window.innerWidth * 0.70, window.innerHeight * 0.46)
-                      : Math.min(window.innerHeight * 0.62, window.innerWidth * 0.40);
+                      : Math.min(window.innerHeight * 0.62, window.innerWidth * 0.40, window.innerHeight - 184 - 80);
   const px = Math.max(2, Math.floor(room / cells)) * cells;
   big.style.width = big.style.height = px + 'px';
+  /* the address, as wide as the code itself (its white margin left out) */
+  const url = el('scan-url'); url.style.fontSize = '20px';
+  if(url.offsetWidth) url.style.fontSize = Math.min(44, Math.floor(20 * px * (cells - 8) / cells / url.offsetWidth)) + 'px';
   const sp = Math.max(3, Math.round(150 / cells)) * cells;
   small.style.width = small.style.height = sp + 'px';
 }
@@ -878,17 +885,17 @@ function showStage(matrixOn){
   el('btn-prev').classList.toggle('hidden', !matrixOn);
   el('stitle').textContent = matrixOn ? 'Every combination' : 'Play the season on your phone';
   try{ history.replaceState(null, '', matrixOn ? '#matrix' : location.pathname + location.search); }catch(err){ /* a file opened from a disk */ }
+  sizeCodes();                                /* a text is measured only while it is on screen */
   window.scrollTo(0, 0);
 }
 function init(){
   ST_LEVELS.forEach(function(st){ SP_LEVELS.forEach(function(sp){ matrixCache[key(st, sp)] = run(st, sp).t; }); });
   renderMatrices();
-  const url = phoneURL(), shown = url.replace(/^https?:\/\//, '');
+  const url = PHONE_URL, shown = url.replace(/^https?:\/\//, '');
   el('qr-big').innerHTML = qrSVG(url, 420, 'QR code linking to the season in three minutes');
   el('qr-small').innerHTML = qrSVG(url, 150, 'QR code linking to the season in three minutes');
-  sizeCodes();
-  window.addEventListener('resize', sizeCodes);
   ['scan', 'take'].forEach(function(k){ el(k + '-link').href = url; el(k + '-url').textContent = shown; });
+  window.addEventListener('resize', sizeCodes);
   /* the switch re-reads every square; nothing else on the page changes */
   el('ck-pool').addEventListener('change', function(){ poolOn = this.checked; renderMatrices(); });
   el('btn-next').addEventListener('click', function(){ showStage(true); });

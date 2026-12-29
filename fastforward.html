@@ -351,7 +351,6 @@
       <h3>Same choices, the three restockers</h3>
       <div class="cmp num" id="r-cmp"></div>
     </div>
-    <p class="note" id="r-lesson" style="margin-bottom:12px;"></p>
     <div class="card">
       <h3>Every combination <span class="muted" style="font-weight:600;" id="r-map-what">— turnover, k€</span></h3>
       <div id="r-map"></div>
@@ -798,7 +797,7 @@ function matrixHTML(metric){
     });
     h += '</tr>';
   });
-  return { html:h + '</tbody></table>', lo:lo, hi:hi };
+  return h + '</tbody></table>';
 }
 function result(){
   clearTimeout(timer);
@@ -849,13 +848,8 @@ function paint(){
   el('r-cmp').innerHTML = all.map(function(x){
     return '<div' + (x.c.id === state.pid ? ' class="me"' : '') + '><i>' + x.c.name + '</i> <span>' + x.r.lost + ' lost</span> <b>'
          + kE(x.r[m]) + '</b></div>'; }).join('');
-  const vs = all.map(function(x){ return x.r[m]; }), gap = Math.max.apply(null, vs) - Math.min.apply(null, vs);
-  const map = matrixHTML(m);
-  el('r-lesson').innerHTML = (gap ? 'Here the restocker changes the ' + m + ' by <b>' + kE(gap) + '</b>.'
-      : 'Here the three restockers end on <b>the same ' + m + '</b>.')
-    + ' Your first two choices: by up to <b>' + kE(map.hi - map.lo) + '</b>. The season was decided before week 1.';
   el('r-map-what').textContent = '— ' + m + ', k€';
-  el('r-map').innerHTML = map.html;
+  el('r-map').innerHTML = matrixHTML(m);
   /* The square is the big screen's: a warehouse that resupplies at once. A
      restocker who works week by week can fall a sale short of it, and the
      phone says so rather than leave two figures to be compared in silence. */

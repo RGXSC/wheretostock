@@ -166,8 +166,10 @@ const phoneOff = [];
     const re = new RegExp('^const ' + k + ' = (\\[[^\\]]*\\]);', 'm');
     if(one(deck, re) === null || one(deck, re) !== one(phone, re)) phoneOff.push(k + ': the phone page does not play the squares of the big screen');
   });
-  const page = (deck.match(/^const PHONE_PAGE = '([^']+)';/m) || [])[1];
-  if(page !== 'fastforward.html') phoneOff.push('the code on the big screen points at ' + page + ', not at fastforward.html');
+  /* the short address of the online site; that it leads to the phone page is
+     checked there (firebase.json, tests/e2e.py of RGXSC/SoldOut) */
+  const url = (deck.match(/^const PHONE_URL = '([^']+)';/m) || [])[1];
+  if(url !== 'https://sold-out-exp.web.app/fast') phoneOff.push('the code on the big screen points at ' + url + ', not at the short address of the phone page');
 }
 
 const drifted = [], missing = [];
