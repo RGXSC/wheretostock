@@ -131,9 +131,12 @@ const seasonOff = [];
 /* THE PHONE PAGE plays the game's season WEEK BY WEEK - not its totals, as
    the big screen does - so it carries a third copy of the board, the whole
    weekly table included, the game's production rule, the squares of the big
-   screen and the debrief's colour ramp. Nothing in a browser compares any of
-   them, and each one out of step is a figure or a colour that disagrees
-   between a phone and the screen in front of the room. */
+   screen, their colours and the words of its pool switch. Nothing in a browser
+   compares any of them, and each one out of step is a figure, a colour or an
+   explanation that disagrees between a phone and the screen in front of the
+   room. The figures of the 40 squares, with the pool and without, and the
+   colour each one ends up with are compared by the online site's tests
+   (tests/fastforward.py of RGXSC/SoldOut), which open the two pages. */
 const phoneOff = [];
 {
   const same = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
@@ -158,10 +161,18 @@ const phoneOff = [];
   });
   const pg = pull(game, 'producedPerBag', 'index.html'), pp = pull(phone, 'producedPerBag', 'fastforward.html');
   if(pg.missing || pp.missing || pg.code !== pp.code) phoneOff.push('producedPerBag is not the game\'s');
-  const sd = pull(debrief, 'scale', 'summary.html'), sp = pull(phone, 'scale', 'fastforward.html');
-  if(sd.missing || sp.missing || sd.code !== sp.code) phoneOff.push('scale (the colour of a square) is not the debrief\'s');
-  const ramp = /^const RAMP = (\[\[[^;]+\]\]);/m;
-  if(one(debrief, ramp) === null || one(debrief, ramp) !== one(phone, ramp)) phoneOff.push('RAMP (the colours of the matrix) is not the debrief\'s');
+  /* the five colours of the squares, the two thresholds, the words of the key and of the pool switch */
+  ['best', 'near', 'rest', 'worst', 'low'].forEach(function(k){
+    const re = new RegExp('^\\s*\\.mcell\\.' + k + '\\{([^}]+)\\}', 'm');
+    if(one(deck, re) === null || one(deck, re) !== one(phone, re)) phoneOff.push('.mcell.' + k + ' (the colour of a square) is not the big screen\'s');
+  });
+  const marks = function(src){ return [/Math\.abs\(hi\) \* ([0-9.]+)/, /\(hi - lo\) \* ([0-9.]+)/].map(function(re){ return one(src, re); }); };
+  if(marks(deck).indexOf(null) >= 0 || !same(marks(deck), marks(phone))) phoneOff.push('the thresholds of the colours: the big screen has ' + marks(deck).join(' and ') + ', the phone page ' + marks(phone).join(' and '));
+  const words = function(src, re){ const t = one(src, re); return t === null ? null : t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); };
+  if(words(deck, /<span class="swsub">([\s\S]*?)<\/span>/) === null || words(deck, /<span class="swsub">([\s\S]*?)<\/span>/) !== words(phone, /<span class="swsub">([\s\S]*?)<\/span>/))
+    phoneOff.push('the pool switch is not explained in the words of the big screen');
+  if(words(deck, /<div class="mlegend">([\s\S]*?)<\/div>/) === null || words(deck, /<div class="mlegend">([\s\S]*?)<\/div>/) !== words(phone, /<div class="mlegend">([\s\S]*?)<\/div>/))
+    phoneOff.push('the key of the colours is not the big screen\'s');
   ['ST_LEVELS', 'SP_LEVELS'].forEach(function(k){
     const re = new RegExp('^const ' + k + ' = (\\[[^\\]]*\\]);', 'm');
     if(one(deck, re) === null || one(deck, re) !== one(phone, re)) phoneOff.push(k + ': the phone page does not play the squares of the big screen');
@@ -241,7 +252,7 @@ if(!drifted.length && !missing.length && !unrounded.length && !seasonOff.length 
   console.log('OK  ' + SHARED.length + ' shared functions, identical in both files');
   console.log('OK  ' + ENGINES.length + ' engines apply the same fixed-cost rule');
   console.log('OK  the big screen plays the game\'s season, bag by bag and boutique by boutique');
-  console.log('OK  the phone page plays the game\'s season week by week, on the squares of the big screen, in the debrief\'s colours');
+  console.log('OK  the phone page plays the game\'s season week by week, on the squares of the big screen, in its colours and its words');
   console.log('OK  a season sent by e-mail comes back to the debrief as the game exports it (' + mailed + ' seasons, five ways to spoil a text)');
   process.exit(0);
 }
@@ -253,9 +264,9 @@ if(mailOff.length)
             + 'reads it (readCodes). Change the format in both files together.');
 if(phoneOff.length)
   console.log('\nThe phone page (fastforward.html) plays the game\'s own weeks and shows the\n'
-            + 'matrix of the big screen in the debrief\'s colours. Change the board in\n'
-            + 'index.html and fastforward.html together, the squares in simulate.html and\n'
-            + 'fastforward.html together, the ramp in summary.html and fastforward.html together.');
+            + 'matrix of the big screen in the same colours. Change the board in index.html\n'
+            + 'and fastforward.html together, the squares, their colours, the key and the\n'
+            + 'words of the pool switch in simulate.html and fastforward.html together.');
 if(seasonOff.length)
   console.log('\nThe fast-forward deck plays the game\'s own season so that a room can\n'
             + 'compare its result with the slides. Change the season totals in\n'

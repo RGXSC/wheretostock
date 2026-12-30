@@ -16,7 +16,8 @@ now **played instead of shown**:
 
 ## `fastforward.html` — the season in three minutes
 
-Laid out for a phone held upright (a phone-wide column on a laptop), in the
+Laid out for a phone held upright; on a computer the thirteen weeks take the
+whole window and the result stands in two columns. In the
 game's look: white cards on grey, one blue, the bags' own silhouettes and
 colours, one bar at the foot with Back and the one thing to do next.
 
@@ -26,10 +27,20 @@ colours, one bar at the foot with Back and the one thing to do next.
 | 1 / 3 | **How many pieces do you make?** Target sell-through 60 to 100%; the production it makes, against the 260 expected |
 | 2 / 3 | **How much goes to the boutiques at launch?** 30 to 100%; the split Paris / Tokyo / warehouse |
 | 3 / 3 | **Who restocks the boutiques?** Three characters, one small example |
-| the film | thirteen weeks, three beats each (arrivals, customers, shipment): about 25 seconds; Pause, Faster (× 2.5), To the end |
+| the film | thirteen weeks, three beats each (arrivals, customers, shipment): about 25 seconds; under the chart Pause, a speed (× 0.5 to × 4), To the end, and the week itself, to pull back or forward |
 | the result | the thirteen weeks (tap one), then the part read twice — **turnover first**, then margin — under its switch: the figure and its sum, where sales were lost and what was left, the three restockers on the same two choices, the matrix |
 
-Nothing is chosen for the player (Next waits for a choice), nothing is typed,
+The first two choices are **lines with a knob**, as the game's own two setup
+sliders (December 2026; they were rows of buttons): stops of 10, so that every
+choice is a square of the matrix, the value in large above (*90% sell-through*,
+*50% in the boutiques*), and under it what it means, whose bars grow and shrink
+as the knob moves. The line is pressed or pulled anywhere, with the mouse or a
+finger (`pull`, which the week of the film uses too: an iPhone only moves a
+native range by its thumb); a finger that scrolls the page over it chooses
+nothing; the arrows, Home and End move it.
+
+Nothing is chosen for the player: the knob waits hollow, halfway, under *Slide
+to choose*, and Next waits with it. Nothing is typed,
 and nothing leaves the phone. `sessionStorage` keeps the three choices, so a
 phone that locks comes back where it was.
 
@@ -104,6 +115,15 @@ three restockers and the matrix. The state is a class (`.on`), not `:has()` as
 on the big screen: a phone with an older browser must not show *Turnover* in
 bold over a margin.
 
+A second switch, the big screen's own, stands in the card of the matrix:
+**Production capacity pool**, with the big screen's explanation word for word
+(*50% of everything not in the boutiques at launch, shared across the five bags —
+made only if needed*). It turns the matrix and nothing else: the season above it
+was played without a pool. Under the matrix, two short lines say what it does to
+the player's square (*the pool takes it from 72k to 86k*) and to the best one
+(*Best margin 100% / 30% at 88 000 €. Without the pool: 80% / 30% at 72 000 €*).
+Off for every new season, kept over a reload (`state.pool`).
+
 The page ends on the matrix. It has no link out: the full-season simulator
 (`play.html`) is linked from the big screen only.
 
@@ -118,12 +138,17 @@ the block in the middle of the screen once it rides (by hand: `html` has
 
 It is the big screen's, square for square: `instant(st, sp)` is
 `simulate.html`'s `run()` in a few lines, and the tests compare the two pages on
-all 40 squares, turnover and margin. It shows the figure the switch is on, each
+all 40 squares, turnover and margin; `pooled(st, sp)` is its `computeFlex()`,
+compared the same way. It shows the figure the switch is on, each
 with its own colour range. It is turned like the debrief's map —
 **target sell-through across, low to high; share in the boutiques at launch
-down the side, low at the top** — and coloured with the debrief's ramp (`RAMP`
-and `scale` from `summary.html`, compared by `check-drift.mjs`): red at the
-worst square, green at the best. The player's square is ringed. In the five
+down the side, low at the top** — and, since the end of December 2026, in **the
+big screen's colours** (until then it had the debrief's red-to-green ramp):
+tiers, not a gradient — the best square dark green, everything within 5% of it
+pale green, the rest white, the lowest quarter of the range and the worst square
+in two pale reds — with the same key under it. `check-drift.mjs` compares the
+colours, the two thresholds, the key and the words of the switch; the online
+site's tests compare every square as it is drawn. The player's square is ringed. In the five
 seasons that end under their square, the page says so under the matrix (*it
 reads 67k: restocking with no delay. The Cautious lost 1 sale on the way*)
 rather than leave two figures to be compared in silence.
@@ -161,10 +186,11 @@ because nothing is imported; every module is a whole number of pixels.
 
 ## What was checked, and how to check it again
 
-- `node check-drift.mjs` — four OK lines: the shared matrix functions, the
+- `node check-drift.mjs` — five OK lines: the shared matrix functions, the
   fixed-cost rule in the four engines, the big screen's season totals, and the
   phone page (weekly demand, bags, weeks, shipping cap, economics, production
-  rule, the squares, the colour ramp, and the address the code carries).
+  rule, the squares, their colours and words, and the address the code carries),
+  and the season sent by e-mail.
 - December 2026, on every season the phone page can play:
   - 120 seasons against an independent weekly simulation: same sold, lost,
     produced and margin;

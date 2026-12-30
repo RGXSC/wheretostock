@@ -65,8 +65,6 @@
   .note{ background:var(--accent-soft); border-left:4px solid var(--accent);
          padding:10px 14px; border-radius:6px; font-size:15px; }
   .note em{ font-style:normal; font-weight:800; color:var(--miss); }
-  .lab{ font-size:12px; font-weight:800; color:var(--ink-soft); text-transform:uppercase;
-        letter-spacing:.05em; margin:14px 0 7px; }
 
   /* -------------------------------------------------------------- cover */
   .lede{ margin:6px 0 14px; }
@@ -78,19 +76,32 @@
 
   /* ------------------------------------------------------ the two choices */
   .why{ margin:6px 0 0; font-size:15px; }
-  .opts{ display:grid; gap:7px; }
-  .opts.c5{ grid-template-columns:repeat(5, minmax(0, 1fr)); }
-  .opts.c4{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
-  .opt{ min-height:56px; padding:5px 2px; display:flex; flex-direction:column; align-items:center;
-        justify-content:center; gap:0; line-height:1.15; }
-  .opt b{ font-size:19px; font-weight:800; }
-  .opt small{ font-size:11px; font-weight:700; color:var(--ink-soft); }
-  .opt[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent); color:#fff; }
-  .opt[aria-pressed="true"] small{ color:#d6e6f1; }
+  /* A CHOICE ON A LINE, as the game's own two (index.html, .slider): stops of 10, the value in
+     large above, the knob made for a finger. Until it is touched the knob waits hollow, halfway. */
+  .dial{ margin-top:12px; }
+  .dial .now{ font-size:clamp(20px, 7vw, 28px); font-weight:800; line-height:1.25; letter-spacing:-.01em; text-align:center; white-space:nowrap; color:var(--accent); }
+  .dial.wait .now{ color:var(--ink-soft); font-weight:600; }
+  .dial .zone{ cursor:pointer; touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .dial .line{ position:relative; height:58px; --col:calc(100% / var(--n)); }
+  .dial .line::before, .dial .past{ content:''; position:absolute; top:50%; height:10px; margin-top:-5px; border-radius:5px; }
+  .dial .line::before{ left:calc(var(--col) / 2 - 5px); right:calc(var(--col) / 2 - 5px); background:var(--line); }
+  .dial .past{ left:calc(var(--col) / 2 - 5px); width:calc(var(--col) * var(--at) + 10px); background:var(--accent); transition:width .14s ease; }
+  .dial.wait .past{ display:none; }
+  .dial input{ position:absolute; left:0; top:0; width:100%; height:100%; margin:0; opacity:0; pointer-events:none; }
+  .dial .knob{ position:absolute; top:50%; left:calc(var(--col) * (var(--at) + .5)); width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%;
+               background:var(--accent); border:4px solid #fff; box-shadow:0 2px 10px rgba(10,30,50,.4); transition:left .14s ease;
+               display:flex; align-items:center; justify-content:center; color:var(--accent); }
+  .dial .knob svg{ width:24px; height:24px; display:none; }
+  .dial.wait .knob{ background:#fff; border-color:var(--accent); animation:nudge 2.6s ease-in-out .8s infinite; }
+  .dial.wait .knob svg{ display:block; }
+  @keyframes nudge{ 0%, 56%, 100%{ transform:none; } 68%{ transform:translateX(-9px); } 82%{ transform:translateX(9px); } }
+  .dial input:focus-visible ~ .knob{ outline:3px solid var(--accent); outline-offset:3px; }
+  .dial .ticks{ display:grid; grid-template-columns:repeat(var(--n), 1fr); text-align:center; font-size:13.5px; font-weight:700; color:var(--ink-soft); padding-bottom:4px; }
+  .dial .ticks span.on{ color:var(--accent); font-weight:800; }
   .cons{ margin-top:14px; border:2px solid var(--line-soft); border-radius:8px; padding:12px 14px;
-         display:grid; gap:9px; min-height:118px; align-content:start; font-size:15px; }
+         display:grid; gap:9px; min-height:152px; align-content:start; font-size:15px; }
   .cons .big{ font-size:30px; font-weight:800; line-height:1; letter-spacing:-.01em; }
-  .cons .big small{ font-size:14px; font-weight:700; color:var(--ink-soft); margin-left:7px; letter-spacing:0; }
+  .cons .big small{ font-size:14px; font-weight:700; color:var(--ink-soft); letter-spacing:0; }
   .cons p b{ font-weight:800; }
   /* production against the forecast: the bar is what is made, the mark what is expected to sell */
   .gauge{ position:relative; height:14px; border-radius:4px; background:#f1f4f7; }
@@ -253,6 +264,18 @@
   .switch input.toggle:checked{ background:var(--good); }
   .switch input.toggle:checked::before{ transform:translateX(26px); }
   .switch input.toggle:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
+  /* the second switch, in the card of the matrix: the whole width, and what it is in the words of
+     the big screen - under it on a phone, beside it where there is room, its state then in a word */
+  .switch.wide{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:7px 12px; margin-top:10px; padding:10px 14px 11px 12px; }
+  .switch.wide .swtext{ display:contents; }
+  .switch.wide .swname{ display:block; font-size:16px; font-weight:800; }
+  .switch.wide .swsub{ grid-column:1 / -1; font-size:14px; line-height:1.35; color:var(--ink-soft); }
+  .switch.wide.on .swsub{ color:var(--ink); }
+  .switch.wide .swstate{ display:none; font-style:normal; font-size:11px; font-weight:800; letter-spacing:.08em; padding:2px 9px; border-radius:999px;
+                         margin-left:9px; vertical-align:2px; background:var(--line-soft); color:var(--ink-soft); }
+  .switch.wide .swstate::after{ content:'OFF'; }
+  .switch.wide.on .swstate{ background:var(--good); color:#fff; } .switch.wide.on .swstate::after{ content:'ON'; }
+  @media (min-width:480px){ .switch.wide .swtext{ display:flex; flex-direction:column; gap:3px; min-width:0; } .switch.wide .swname{ font-size:17px; } .switch.wide .swstate{ display:inline-block; } }
   .figure span{ display:block; font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
   .figure b{ display:block; font-size:46px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--good); }
   .figure b.neg{ color:var(--bad); }
@@ -273,33 +296,39 @@
   .cmp span{ font-size:13px; color:var(--ink-soft); }
   .cmp b{ font-weight:800; }
   /* THE MATRIX, as the debrief and the big screen draw it: target sell-through across, low to
-     high; share in the boutiques at launch down the side, low at the top. Coloured with the
-     debrief's ramp, red at the worst square and green at the best. */
+     high; share in the boutiques at launch down the side, low at the top. In the big screen's
+     colours, rule for rule (check-drift.mjs compares them). */
   table.matrix{ border-collapse:separate; border-spacing:3px; width:100%; table-layout:fixed; margin-top:8px; }
   table.matrix th{ font-size:11px; font-weight:800; color:var(--ink-soft); text-transform:uppercase;
                    letter-spacing:.04em; padding:2px 0; }
   table.matrix col.c-axis{ width:20px; } table.matrix col.c-lab{ width:42px; }
   table.matrix td{ height:36px; padding:0; }
-  .mcell{ width:100%; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center;
-          color:#fff; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums;
-          text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .mcell{ width:100%; height:36px; border-radius:7px; border:2px solid var(--line-soft); display:flex; align-items:center; justify-content:center;
+          font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .mcell.best{ background:#0f6b45; color:#fff; border-color:#0f6b45; }
+  .mcell.near{ background:#cfe6d6; color:var(--ink); border-color:#8fc2a2; }
+  .mcell.rest{ background:var(--surface); color:var(--ink-soft); }
+  .mcell.worst{ background:#f0c6bb; color:#6e2410; border-color:#d4907f; }
+  .mcell.low{ background:#fae8e3; color:var(--bad); border-color:#ebc2b6; }
   .mcell.me{ box-shadow:0 0 0 3px var(--surface), 0 0 0 6px var(--ink); position:relative; z-index:1; }
   .axis-y{ writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; font-weight:800;
            color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; }
-  .mlegend{ display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; font-weight:700; color:var(--ink-soft); }
-  .mlegend i{ flex:1; height:8px; border-radius:4px;
-              background:linear-gradient(90deg, rgb(150,32,14), rgb(192,84,22), rgb(201,146,26), rgb(104,148,52), rgb(15,107,69)); }
+  .mlegend{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:9px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+  .mlegend i{ display:inline-block; width:13px; height:13px; border-radius:4px; margin-right:6px; vertical-align:-2px; border:2px solid var(--line-soft); background:#fff; }
+  .mlegend .best{ background:#0f6b45; border-color:#0f6b45; } .mlegend .near{ background:#cfe6d6; border-color:#8fc2a2; }
+  .mlegend .low{ background:#fae8e3; border-color:#ebc2b6; } .mlegend .worst{ background:#f0c6bb; border-color:#d4907f; }
 
   /* small phones: the same screens, a little tighter */
   @media (max-width:520px){ #btn-pause{ min-width:3.6em; } #btn-pause svg{ width:1.2em; height:1.2em; } #btn-pause span, .speed > span{ display:none; } }
-  @media (max-width:380px){ table.pnl td span{ display:block; margin-left:0; } .opt b{ font-size:17px; } #s-film{ --u:12.5px; } }
+  @media (max-width:380px){ table.pnl td span{ display:block; margin-left:0; } #s-film{ --u:12.5px; } }
   @media (max-width:350px){
     .wrap{ padding-left:12px; padding-right:12px; } .card{ padding:14px; } .swbar{ margin:0 -12px; padding:2px 12px 10px; }
-    .opt b{ font-size:16px; } .opts{ gap:5px; } .who{ grid-template-columns:34px 1fr auto; gap:9px; padding:9px 10px; }
+    .dial .ticks{ font-size:12px; } .footbar-inner{ padding-left:12px; padding-right:12px; gap:8px; } .footbar .side{ padding:8px 9px; font-size:14px; } .footbar .btn-xl{ font-size:17px; } .who{ grid-template-columns:34px 1fr auto; gap:9px; padding:9px 10px; }
     #s-film{ --u:12px; } table.shop td.bag svg, .tot em{ display:none; } table.shop .c-bag{ width:5em; }
   }
   @media (max-height:640px){
-    h2{ font-size:20px; } .card{ padding:13px 16px; margin-bottom:9px; } .cons{ min-height:0; }
+    h2{ font-size:20px; } .card{ padding:13px 16px; margin-bottom:9px; } .cons{ min-height:0; margin-top:9px; padding:9px 12px; gap:7px; }
+    .dial{ margin-top:6px; } .dial .now{ line-height:1.15; } .dial .line{ height:50px; } .dial .ticks{ padding-bottom:0; }
     .who{ min-height:58px; }
   }
   @media (max-width:699px) and (max-height:658px){ #s-film{ --u:12.4px; } #s-film .strip{ flex-basis:36px; } }
@@ -321,7 +350,7 @@
     body:not([data-step="film"]):not([data-step="result"]) .card{ padding:24px 28px; margin-bottom:0; }
     body:not([data-step="film"]):not([data-step="result"]) .wrap{ padding-bottom:0; }
     body:not([data-step="film"]):not([data-step="result"]) .footbar{ position:static; background:none; border:0; padding-top:6px; }
-    .opt{ min-height:68px; } .opt b{ font-size:23px; } .opt small{ font-size:13px; } .why, .cons, .eg, .who .nm span{ font-size:17px; } .lab{ font-size:13px; }
+    .dial{ margin-top:18px; } .dial .now{ font-size:38px; } .dial .line{ height:64px; } .dial .ticks{ font-size:16px; } .why, .cons, .eg, .who .nm span{ font-size:17px; } .cons{ min-height:136px; }
     .who{ grid-template-columns:52px 1fr auto; min-height:78px; padding:12px 18px; gap:18px; } .who .eg2{ font-size:15px; }
 
     body[data-step="film"]{ --u:clamp(13px, min(1.12vw, 1.96vh), 27px); }
@@ -358,6 +387,8 @@
     .cols > *{ grid-column:1; } .cols > .map{ grid-column:2; grid-row:1 / span 4; }
     #r-strip{ height:96px; } .mcell, table.matrix td{ height:42px; } .mcell{ font-size:16px; }
   }
+  /* a laptop: the pool's switch, the eight rows and the reading in sight together */
+  @media (min-width:900px) and (max-height:860px){ .mcell, table.matrix td{ height:36px; } .mcell{ font-size:15px; } }
   /* a small window: the figures without their marks, or the stock has no room left */
   @media (min-width:900px) and (max-width:1180px){ td.ask .cust{ display:none; } table.shop .c-ask{ width:3.8em; } }
   /* a big monitor: the choices grow with it, and stand a little lower than the top of the window */
@@ -397,8 +428,7 @@
   <div class="card">
     <h2>How many pieces do you make?</h2>
     <p class="muted why" id="make-why"></p>
-    <div class="lab">Target sell-through</div>
-    <div class="opts c5" id="o-st" role="group" aria-label="Target sell-through"></div>
+    <div class="dial" id="o-st"></div>
     <div class="cons" id="c-st" aria-live="polite"></div>
   </div>
 </section>
@@ -408,8 +438,7 @@
   <div class="card">
     <h2>How much goes to the boutiques at launch?</h2>
     <p class="muted why">Paris and Tokyo get the same. The rest waits in the warehouse, one week away.</p>
-    <div class="lab">In the boutiques at launch</div>
-    <div class="opts c4" id="o-sp" role="group" aria-label="In the boutiques at launch"></div>
+    <div class="dial" id="o-sp"></div>
     <div class="cons" id="c-sp" aria-live="polite"></div>
   </div>
 </section>
@@ -490,10 +519,18 @@
       <div class="cmp num" id="r-cmp"></div>
     </div>
     <div class="card map">
-      <h3>Every combination <span class="muted" style="font-weight:600;" id="r-map-what">— turnover, k€</span></h3>
+      <h3>Every combination <span class="muted" style="font-weight:600;white-space:nowrap;" id="r-map-what">— turnover, k€</span></h3>
+      <!-- THE POOL SWITCH of the big screen (simulate.html), its words included -->
+      <label class="switch wide" id="pool-switch">
+        <input type="checkbox" id="ck-pool" class="toggle" role="switch" aria-label="Production capacity pool">
+        <span class="swtext"><b class="swname">Production capacity pool<em class="swstate"></em></b>
+          <span class="swsub">50% of everything not in the boutiques at launch, shared across
+            the five bags — made only if needed</span></span>
+      </label>
       <div id="r-map"></div>
-      <div class="mlegend"><span>worst</span><i></i><span>best</span></div>
-      <p class="small muted" id="r-square" style="margin-top:8px;"></p>
+      <div class="mlegend"><span><i class="best"></i>the best</span><span><i class="near"></i>within 5% of it</span><span><i class="rest"></i>the rest</span><span><i class="low"></i>near the worst</span><span><i class="worst"></i>the worst</span></div>
+      <p class="small muted num" id="r-square" style="margin-top:9px;"></p>
+      <p class="note num" id="r-best" style="margin-top:9px;" aria-live="polite"></p>
     </div>
     </div>
   </div>
@@ -700,23 +737,47 @@ function instant(st, sp){
            margin:sold * ECON.price - produced * ECON.cost - ECON.fixed };
 }
 
-/* Red at the worst result on screen, green at the best: the debrief's ramp
-   and the debrief's function (summary.html), compared by check-drift.mjs. */
-const RAMP = [[150,32,14],[192,84,22],[201,146,26],[104,148,52],[15,107,69]];
+/* THE SAME SQUARE WITH THE PRODUCTION CAPACITY POOL (simulate.html, computeFlex). What is held
+   back at launch splits in two: half is made and stays the bag's own reserve, half is capacity
+   the five bags share, made only for the bag that needs it. What nobody calls on is never made,
+   so it is never paid for. The tests compare this too with the big screen, square by square. */
+function pooled(st, sp){
+  const per = producedPerBag(st), x = placeAtLaunch(per, sp), own = Math.ceil(x.central / 2);
+  let sold = 0, short = 0;
+  BAGS.forEach(function(b){
+    const dA = sum(DEMAND[b.key].A), dB = sum(DEMAND[b.key].B);
+    const shelf = Math.min(x.A, dA) + Math.min(x.B, dB), missed = dA + dB - shelf, reserve = Math.min(missed, own);
+    sold += shelf + reserve; short += missed - reserve;
+  });
+  const drawn = Math.min(short, (x.central - own) * BAGS.length);
+  const produced = (x.A + x.B + own) * BAGS.length + drawn;
+  sold += drawn;
+  return { sold:sold, produced:produced, turnover:sold * ECON.price,
+           margin:sold * ECON.price - produced * ECON.cost - ECON.fixed };
+}
+function square(st, sp, pool){ return pool ? pooled(st, sp) : instant(st, sp); }
 
-function scale(v, lo, hi){
-  const t = hi === lo ? 1 : (v - lo) / (hi - lo);
-  const seg = Math.min(RAMP.length - 2, Math.floor(t * (RAMP.length - 1)));
-  const f = t * (RAMP.length - 1) - seg;
-  const a = RAMP[seg], b = RAMP[seg + 1];
-  return 'rgb(' + a.map(function(x, k){ return Math.round(x + (b[k] - x) * f); }).join(',') + ')';
+/* THE COLOURS ARE THE BIG SCREEN'S (simulate.html, matrix; December 2026 - until then this page
+   had the debrief's ramp): tiers, not a gradient. The best square, everything within 5% of it, the
+   rest, and at the other end a paler red pair: the lowest quarter of the range, and the worst. */
+function tier(v, lo, hi){
+  return v === hi ? 'best' : v >= hi - Math.abs(hi) * 0.05 ? 'near' : v === lo ? 'worst' : v <= lo + (hi - lo) * 0.25 ? 'low' : 'rest';
+}
+/* where the best square is: the first one across, then down, as the big screen names it */
+function best(metric, pool){
+  let b = null;
+  ST_LEVELS.forEach(function(st){ SP_LEVELS.forEach(function(sp){
+    const v = square(st, sp, pool)[metric];
+    if(!b || v > b.v) b = { st:st, sp:sp, v:v };
+  }); });
+  return b;
 }
 
 /* =========================================================================
    3. THE SCREENS
    ========================================================================= */
 const STORAGE_KEY = 'wheretostock.fastforward.v1';
-let state = { step:'cover', st:null, sp:null, pid:null, metric:'turnover', speed:1 };
+let state = { step:'cover', st:null, sp:null, pid:null, metric:'turnover', pool:false, speed:1 };
 let run = null, timer = null, paused = false;
 const TITLES = { cover:['Fast forward', ''], make:['1 / 3', 'Production'],
                  launch:['2 / 3', 'Launch'], who:['3 / 3', 'Restocking'], film:['Week 1 / 13', ''], result:['Result', ''] };
@@ -767,41 +828,103 @@ function go(step){
   if(step === 'launch') drawLaunch();
   if(step === 'who') drawWho();
   show(step);
+  const line = document.querySelector('#s-' + step + ' .dial input');      /* on a computer the arrows move the knob at once */
+  if(line && matchMedia('(pointer:fine)').matches) line.focus({ preventScroll:true });
 }
 
-function options(host, list, cur, label, pick){
-  host.innerHTML = '';
-  list.forEach(function(v){
-    const l = label(v);
-    const b = button('<b class="num">' + v + '%</b>' + (l ? '<small class="num">' + l + '</small>' : ''), 'opt', function(){ pick(v); });
-    b.setAttribute('aria-pressed', String(v === cur));
-    host.appendChild(b);
+/* A line pressed or pulled anywhere, with the mouse or a finger: which of its n places is under
+   the pointer. Our own, because an iPhone only moves a range by its thumb. A finger chooses when
+   it pulls along the line or taps it, not when it lands: it may be there to scroll the page. On a big monitor
+   the choices are enlarged by a CSS zoom, and some browsers then measure the line in its own
+   pixels but the pointer in the window's: k brings the two together. */
+function pull(zone, line, n, gap, range, to){
+  let held = false, sure = false, x0 = 0, y0 = 0;           /* sure: this pointer is here for the line */
+  const at = function(e){
+    const r = line.getBoundingClientRect(), k = (Number(getComputedStyle(document.querySelector('.wrap')).zoom) || 1) * line.offsetWidth / r.width;
+    to(Math.max(0, Math.min(n - 1, Math.floor((e.clientX / k - r.left) / (r.width + gap) * n))));
+  };
+  zone.addEventListener('pointerdown', function(e){
+    if(e.button) return;
+    held = true; x0 = e.clientX; y0 = e.clientY; sure = e.pointerType !== 'touch'; try{ zone.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault(); range.focus({ preventScroll:true });
+    if(sure) at(e);
   });
+  zone.addEventListener('pointermove', function(e){
+    if(!held) return;
+    const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0);
+    if(sure || dx > Math.max(6, dy)){ sure = true; at(e); }
+  });
+  zone.addEventListener('pointerup', function(e){
+    if(held && (sure || Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 14)) at(e);
+    held = false;
+  });
+  ['pointercancel', 'lostpointercapture'].forEach(function(t){ zone.addEventListener(t, function(){ held = false; }); });
 }
+/* One of the two choices. Nothing is chosen for the player: the knob waits halfway, hollow, and
+   Next waits with it, until the line is touched. */
+function dial(id, levels, cur, name, label, pick){
+  const host = el(id), n = levels.length, mid = (n - 1) / 2;
+  host.style.setProperty('--n', n);
+  host.innerHTML = '<p class="now" aria-hidden="true"></p><div class="zone"><div class="line"><div class="past"></div>'
+    + '<input type="range" min="' + levels[0] + '" max="' + levels[n - 1] + '" step="' + (levels[1] - levels[0]) + '" aria-label="' + name + '">'
+    + '<div class="knob"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5"/></svg></div></div>'
+    + '<div class="ticks num" aria-hidden="true">' + levels.map(function(v){ return '<span>' + v + '%</span>'; }).join('') + '</div></div>';
+  const range = host.querySelector('input'), ticks = host.querySelectorAll('.ticks span');
+  const draw = function(){
+    const i = levels.indexOf(cur);
+    host.classList.toggle('wait', i < 0);
+    host.style.setProperty('--at', i < 0 ? mid : i);
+    host.querySelector('.now').textContent = i < 0 ? 'Slide to choose' : cur + '% ' + label;
+    ticks.forEach(function(t, k){ t.classList.toggle('on', k === i); });
+    if(i >= 0) range.value = cur;
+    range.setAttribute('aria-valuetext', i < 0 ? 'not chosen yet' : cur + '%');
+  };
+  const to = function(v){ if(v === cur) return; cur = v; draw(); pick(v); el('btn-next').disabled = false; save(); };
+  range.addEventListener('input', function(){ to(Number(this.value)); });
+  range.addEventListener('keydown', function(e){             /* the first arrow goes to the stop on its side of the middle */
+    if(levels.indexOf(cur) >= 0 || !/^Arrow/.test(e.key)) return;
+    e.preventDefault(); to(levels[/Right|Up/.test(e.key) ? Math.floor(mid) + 1 : Math.ceil(mid) - 1]);
+  });
+  pull(host.querySelector('.zone'), host.querySelector('.line'), n, 0, range, function(i){ to(levels[i]); });
+  draw();
+}
+/* What the choice means, under the line. Its bars are kept from one stop to the next, so that
+   they grow and shrink as the knob moves. */
 function drawMake(){
-  const most = producedPerBag(ST_LEVELS[0]) * BAGS.length;
   el('make-why').innerHTML = 'You expect to sell <b>' + FORECAST_TOTAL + '</b>. A lower target means making more, to be safe.';
-  options(el('o-st'), ST_LEVELS, state.st, function(v){ return producedPerBag(v) * BAGS.length + ' pcs'; },
-    function(v){ state.st = v; drawMake(); renderFoot(); save(); });
-  if(!state.st){ el('c-st').innerHTML = '<p class="muted">Every piece made is paid for, sold or not.</p>'; return; }
+  el('c-st').innerHTML = '';
+  dial('o-st', ST_LEVELS, state.st, 'Target sell-through', 'sell-through', function(v){ state.st = v; readMake(); });
+  readMake();
+}
+function readMake(){
+  const host = el('c-st'), most = producedPerBag(ST_LEVELS[0]) * BAGS.length;
+  if(!state.st){ host.innerHTML = '<p class="muted">Every piece made is paid for, sold or not.</p>'; return; }
   const made = producedPerBag(state.st) * BAGS.length, more = made - FORECAST_TOTAL;
-  el('c-st').innerHTML = '<div class="big num">' + fmt(made) + '<small>pieces made</small></div>'
-    + '<div><div class="gauge"><i style="width:' + (made / most * 100) + '%"></i><u style="left:' + (FORECAST_TOTAL / most * 100) + '%"></u></div>'
-    + '<div class="gauge-cap"><span>▍expected sales ' + FORECAST_TOTAL + '</span><span>' + most + '</span></div></div>'
-    + '<p>' + (more ? '<b>' + fmt(more) + ' more</b> than you expect to sell.' : '<b>Exactly</b> what you expect to sell.')
-    + ' Cost: <b>' + fmtE(made * ECON.cost) + '</b>, sold or not.</p>';
+  if(!host.querySelector('.gauge')) host.innerHTML = '<div class="big num"><span></span> <small>pieces made</small></div>'
+    + '<div><div class="gauge"><i></i><u style="left:' + (FORECAST_TOTAL / most * 100) + '%"></u></div>'
+    + '<div class="gauge-cap"><span>▍expected sales ' + FORECAST_TOTAL + '</span><span>' + most + '</span></div></div><p></p>';
+  host.querySelector('.big span').textContent = fmt(made);
+  host.querySelector('.gauge i').style.width = made / most * 100 + '%';
+  host.querySelector('p').innerHTML = (more ? '<b>' + fmt(more) + ' more</b> than you expect to sell.' : '<b>Exactly</b> what you expect to sell.')
+    + ' Cost: <b>' + fmtE(made * ECON.cost) + '</b>, sold or not.';
 }
 function drawLaunch(){
-  options(el('o-sp'), SP_LEVELS, state.sp, function(){ return ''; },
-    function(v){ state.sp = v; drawLaunch(); renderFoot(); save(); });
-  if(!state.sp){ el('c-sp').innerHTML = '<p class="muted">A piece in Paris cannot move to Tokyo.</p>'; return; }
+  el('c-sp').innerHTML = '';
+  dial('o-sp', SP_LEVELS, state.sp, 'In the boutiques at launch', 'in the boutiques', function(v){ state.sp = v; readLaunch(); });
+  readLaunch();
+}
+function readLaunch(){
+  const host = el('c-sp');
+  if(!state.sp){ host.innerHTML = '<p class="muted">A piece in Paris cannot move to Tokyo.</p>'; return; }
   const x = placeAtLaunch(producedPerBag(state.st || 80), state.sp), n = BAGS.length;
-  el('c-sp').innerHTML = '<div class="split num">'
-    + '<div class="a" style="flex-grow:' + x.A + '"><b>' + x.A * n + '</b><span>Paris</span></div>'
-    + '<div class="b" style="flex-grow:' + x.B + '"><b>' + x.B * n + '</b><span>Tokyo</span></div>'
-    + '<div class="w' + (x.central ? '' : ' zero') + '" style="flex-grow:' + x.central + '"><b>' + x.central * n + '</b><span>Warehouse</span></div></div>'
-    + '<p>' + (!x.central ? 'Nothing is left to send where it sells.' : state.sp >= 70 ? 'Little is left to send where it sells.'
-      : state.sp <= 40 ? 'Most of it can still go where it sells.' : 'About half is still free to go where it sells.') + '</p>';
+  if(!host.querySelector('.split')) host.innerHTML = '<div class="split num"><div class="a"><b></b><span>Paris</span></div><div class="b"><b></b><span>Tokyo</span></div>'
+    + '<div class="w"><b></b><span>Warehouse</span></div></div><p></p>';
+  [x.A, x.B, x.central].forEach(function(v, i){
+    const part = host.querySelector('.split').children[i];
+    part.style.flexGrow = v; part.classList.toggle('zero', !v); part.firstChild.textContent = v * n;
+  });
+  host.querySelector('p').textContent = !x.central ? 'Nothing is left to send where it sells.' : state.sp >= 70 ? 'Little is left to send where it sells.'
+    : state.sp <= 40 ? 'Most of it can still go where it sells.' : 'About half is still free to go where it sells.';
 }
 function drawWho(){
   const host = el('o-who');
@@ -927,7 +1050,7 @@ function openFilm(w, beat, still){
   show('film'); board(); drawControls(); wait();
 }
 function start(){
-  state.metric = 'turnover';             /* every season is read turnover first */
+  state.metric = 'turnover'; state.pool = false;      /* every season is read turnover first, and as it was played */
   openFilm(1, 0, false);
 }
 function togglePause(){
@@ -945,17 +1068,8 @@ el('btn-pause').addEventListener('click', togglePause);
 el('btn-skip').addEventListener('click', function(){ result(); });
 el('f-speed').addEventListener('input', function(){ state.speed = Number(this.value); save(); drawControls(); wait(); });
 el('f-week').addEventListener('input', function(){ seek(Number(this.value)); });
-(function(){                                /* the chart and the line under it are one handle: press or pull anywhere */
-  const s = el('f-scrub');
-  let held = false;
-  const at = function(e){
-    const r = el('f-strip').getBoundingClientRect(), w = Math.max(1, Math.min(WEEKS, Math.floor((e.clientX - r.left) / (r.width + 3) * WEEKS) + 1));
-    if(!paused || w !== film.w || film.beat !== 2) seek(w);
-  };
-  s.addEventListener('pointerdown', function(e){ if(e.button) return; held = true; try{ s.setPointerCapture(e.pointerId); }catch(err){} e.preventDefault(); el('f-week').focus({ preventScroll:true }); at(e); });
-  s.addEventListener('pointermove', function(e){ if(held) at(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(n){ s.addEventListener(n, function(){ held = false; }); });
-})();
+/* the chart and the line under it are one handle: press or pull anywhere */
+pull(el('f-scrub'), el('f-strip'), WEEKS, 3, el('f-week'), function(i){ if(!paused || i + 1 !== film.w || film.beat !== 2) seek(i + 1); });
 /* the keyboard of a video: the space bar stops and starts it, the arrows go from week to week */
 document.addEventListener('keydown', function(e){
   if(state.step !== 'film' || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -966,9 +1080,9 @@ document.addEventListener('keydown', function(e){
 /* =========================================================================
    5. THE RESULT
    ========================================================================= */
-function matrixHTML(metric){
+function matrixHTML(metric, pool){
   const vals = [];
-  SP_LEVELS.forEach(function(sp){ ST_LEVELS.forEach(function(st){ vals.push(instant(st, sp)[metric]); }); });
+  SP_LEVELS.forEach(function(sp){ ST_LEVELS.forEach(function(st){ vals.push(square(st, sp, pool)[metric]); }); });
   const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   let h = '<table class="matrix"><colgroup><col class="c-axis"><col class="c-lab">'
         + ST_LEVELS.map(function(){ return '<col>'; }).join('') + '</colgroup>'
@@ -978,9 +1092,8 @@ function matrixHTML(metric){
     h += '<tr>' + (r === 0 ? '<th class="axis-y" rowspan="' + SP_LEVELS.length + '">In the boutiques at launch</th>' : '')
        + '<th>' + sp + '%</th>';
     ST_LEVELS.forEach(function(st){
-      const v = instant(st, sp)[metric], me = st === state.st && sp === state.sp;
-      h += '<td><div class="mcell num' + (me ? ' me' : '') + '" data-sq="' + st + '/' + sp + '" style="background:'
-         + scale(v, lo, hi) + '">' + fmtK(v) + '</div></td>';
+      const v = square(st, sp, pool)[metric], me = st === state.st && sp === state.sp;
+      h += '<td><div class="mcell num ' + tier(v, lo, hi) + (me ? ' me' : '') + '" data-sq="' + st + '/' + sp + '">' + fmtK(v) + '</div></td>';
     });
     h += '</tr>';
   });
@@ -1000,7 +1113,7 @@ function result(){
    matrix. The switch repaints it in place - the screen stays where the player
    was looking. */
 function paint(){
-  const r = run, me = who(state.pid), sq = instant(state.st, state.sp);
+  const r = run;
   const m = state.metric === 'margin' ? 'margin' : 'turnover';
   el('ck-margin').checked = m === 'margin';
   el('metric-switch').classList.toggle('on', m === 'margin');
@@ -1036,12 +1149,26 @@ function paint(){
     return '<div' + (x.c.id === state.pid ? ' class="me"' : '') + '><i>' + x.c.name + '</i> <span>' + x.r.lost + ' missed</span> <b>'
          + kE(x.r[m]) + '</b></div>'; }).join('');
   el('r-map-what').textContent = '— ' + m + ', k€';
-  el('r-map').innerHTML = matrixHTML(m);
+  paintMap();
+}
+/* The matrix, without the pool or with it: the only part of the result the second switch turns -
+   the season above it was played without one. */
+function paintMap(){
+  const r = run, me = who(state.pid), m = state.metric === 'margin' ? 'margin' : 'turnover', on = !!state.pool;
+  const sq = instant(state.st, state.sp), sl = function(n){ return n + ' sale' + (n > 1 ? 's' : ''); };
+  el('ck-pool').checked = on;
+  el('pool-switch').classList.toggle('on', on);
+  el('r-map').innerHTML = matrixHTML(m, on);
   /* The square is the big screen's: a warehouse that resupplies at once. A
      restocker who works week by week can fall a sale short of it, and the
      phone says so rather than leave two figures to be compared in silence. */
-  el('r-square').innerHTML = 'Your square is ringed.' + (sq[m] === r[m] ? ''
-    : ' It reads ' + fmtK(sq[m]) + ': restocking with no delay. ' + me.name + ' missed ' + sl((sq.turnover - r.turnover) / ECON.price) + ' on the way.');
+  const was = fmtK(sq[m]), now = fmtK(pooled(state.st, state.sp)[m]);
+  el('r-square').innerHTML = 'Your square is ringed.' + (on ? (was === now ? ' The pool changes nothing there.' : ' The pool takes it from ' + was + ' to <b>' + now + '</b>.')
+    : sq[m] === r[m] ? ''
+    : ' It reads ' + was + ': restocking with no delay. ' + me.name + ' missed ' + sl((sq.turnover - r.turnover) / ECON.price) + ' on the way.');
+  /* and where the best one is: the sentence of the big screen */
+  const b = best(m, on), b0 = best(m, false), at = function(x){ return x.st + '% / ' + x.sp + '% at ' + fmtE(x.v).replace(/ /g, '\u00a0'); };
+  el('r-best').innerHTML = '<b>Best ' + m + '</b> ' + at(b) + '.' + (!on ? '' : b.st === b0.st && b.sp === b0.sp && b.v === b0.v ? ' The same without the pool.' : ' Without the pool: ' + at(b0) + '.');
 }
 /* The two readings are not the same height (three lines of sum or four, one
    sentence or three), so the switch holds in place what the player is
@@ -1064,6 +1191,7 @@ el('ck-margin').addEventListener('change', function(){
   state.metric = this.checked ? 'margin' : 'turnover'; save(); paint();
   if(ref) window.scrollBy(0, rect(ref).top - before);
 });
+el('ck-pool').addEventListener('change', function(){ if(!run) return; state.pool = this.checked; save(); paintMap(); });
 /* where the switch stops when it rides: just under the bar, whatever its height */
 function measureBar(){ document.documentElement.style.setProperty('--bar', document.querySelector('.topbar').offsetHeight + 'px'); }
 window.addEventListener('resize', measureBar);
@@ -1086,6 +1214,7 @@ function init(){
   if(s && state.st && SP_LEVELS.indexOf(s.sp) >= 0) state.sp = s.sp;
   if(s && state.sp && who(s.pid)) state.pid = s.pid;
   if(s && s.metric === 'margin') state.metric = 'margin';
+  if(s && s.pool === true) state.pool = true;
   if(s && s.speed >= .5 && s.speed <= 4) state.speed = s.speed;
   const at = s && s.step;
   /* Enter does what the big button says, as in the game */
